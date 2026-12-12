@@ -26,7 +26,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
 .top b{font-weight:700;font-size:14px}
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:end;padding-block:40px 32px;border-bottom:1px solid var(--line)}
-h1{font-size:clamp(64px,13vw,148px);font-weight:800;line-height:.86;letter-spacing:-.045em}
+h1{font-size:clamp(50px,9vw,108px);font-weight:800;line-height:.86;letter-spacing:-.045em}
 h1 span{display:block}
 .tag{font-size:clamp(24px,3.6vw,40px);font-weight:700;letter-spacing:-.025em;margin:18px 0 0;line-height:1.1}
 .tag em{font-size:1.14em}
@@ -118,13 +118,13 @@ const SUPABASE_URL = 'https://vjnizmkxwgdnzxmceykc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<style>.auth form{max-width:420px;grid-template-columns:1fr}</style>
+<style>.auth form{max-width:420px;grid-template-columns:1fr}.top{align-items:center}.acct{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto}.acct button{padding:4px 10px;font-size:12px}#who{overflow-wrap:anywhere}</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><b>XAUUSD</b><span class="eyebrow" id="status">Memuat data…</span></div>
+  <div class="top"><b>XAUUSD</b><div class="acct"><span class="eyebrow" id="status">Memuat data…</span><div class="row" id="account" hidden><span class="muted small" id="who"></span><button id="reload">Muat ulang data</button><button id="logout">Keluar</button><button id="migrate" hidden>Unggah data browser ini ke cloud</button></div></div></div>
   <header class="hero">
-    <div><h1>Jurnal <span>XAU</span></h1><p class="tag">Catatan <em>Trading</em> Emas</p></div>
+    <div><h1>Jurnal <span>TernakXAU</span></h1><p class="tag">Catatan <em>Trading</em> Emas</p></div>
     <div>
       <p class="lead">Setiap posisi dicatat, setiap hari dihitung. Lihat apa yang benar-benar menghasilkan.</p>
       <dl><dt>Periode</dt><dd id="heroRange">–</dd><dt>Transaksi</dt><dd id="heroN">–</dd><dt>Net P/L</dt><dd id="heroNet">–</dd></dl>
@@ -149,7 +149,6 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
       <div class="row"><button class="primary" type="submit">Masuk</button></div>
     </form>
   </section>
-  <div class="row" id="account" hidden><span class="muted small" id="who"></span><button id="reload">Muat ulang data</button><button id="logout">Keluar</button><button id="migrate" hidden>Unggah data browser ini ke cloud</button></div>
   <section class="card imp" id="impBox" hidden aria-live="polite">
     <h2>Impor laporan MT5</h2>
     <div id="impInfo"></div>
