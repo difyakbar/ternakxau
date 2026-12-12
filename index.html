@@ -1,7 +1,11 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>body{margin:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}[hidden]{display:none!important}</style>
 <title>Jurnal XAUUSD</title>
-<meta name="claude:search" content="Dashboard trading journal XAUUSD (emas) berbahasa Indonesia. Catat transaksi buy/sell, lihat profit harian, kalender profit/loss, dan statistik trading dengan filter tanggal. Impor laporan Excel MT5 untuk report per hari otomatis, serta ekspor CSV.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@1&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: ringkasan hari -> kalender + form -> statistik (filter tanggal) -> riwayat */
@@ -107,6 +111,16 @@ input:disabled,select:disabled{opacity:.55}
 @media (max-width:460px){#dayKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
+<script>
+/* ISI DUA NILAI INI dari Supabase > Project Settings > API Keys.
+   Gunakan publishable key (atau anon). JANGAN pernah memakai secret / service_role key. */
+const SUPABASE_URL = 'https://vjnizmkxwgdnzxmceykc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<style>.auth form{max-width:420px;grid-template-columns:1fr}</style>
+</head>
+<body>
 <div class="wrap">
   <div class="top"><b>XAUUSD</b><span class="eyebrow" id="status">Memuat data…</span></div>
   <header class="hero">
@@ -125,6 +139,17 @@ input:disabled,select:disabled{opacity:.55}
       <input type="file" id="file" accept=".xlsx" hidden>
     </div>
   </div>
+  <section class="card auth" id="auth" hidden>
+    <h2>Masuk untuk membuka jurnal</h2>
+    <p class="muted">Data tersimpan di cloud dan sama di semua perangkat.</p>
+    <form id="login">
+      <label>Email<input type="email" id="email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="pass" autocomplete="current-password" required></label>
+      <div class="err" id="authErr" role="alert"></div>
+      <div class="row"><button class="primary" type="submit">Masuk</button></div>
+    </form>
+  </section>
+  <div class="row" id="account" hidden><span class="muted small" id="who"></span><button id="reload">Muat ulang data</button><button id="logout">Keluar</button><button id="migrate" hidden>Unggah data browser ini ke cloud</button></div>
   <section class="card imp" id="impBox" hidden aria-live="polite">
     <h2>Impor laporan MT5</h2>
     <div id="impInfo"></div>
@@ -272,7 +297,13 @@ function rebuild(){
 function setData(list){docs=list;rebuild()}
 const strip=({net,pips,r,...t})=>t;
 
+const browserDl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/csv'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}};
 async function init(){
+  if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase){
+    $('export').hidden=$('exportDay').hidden=false;
+    $('export').onclick=()=>exportCSV(browserDl);$('exportDay').onclick=()=>exportDaily(browserDl);
+    return initCloud();
+  }
   const timer=setTimeout(()=>{if(!ready)$('status').textContent='Data belum bisa dijangkau. Masih mencoba…'},10000);
   let db=null,uid=null,dl=null;
   try{
@@ -281,6 +312,7 @@ async function init(){
       db=d;dl=x;uid=u?await u.id():null;
     }
   }catch(e){}
+  if(!dl&&!window.claude?.use)dl=browserDl;
   if(dl){$('export').hidden=$('exportDay').hidden=false;$('export').onclick=()=>exportCSV(dl);$('exportDay').onclick=()=>exportDaily(dl)}
   if(db&&uid){
     col=db.collection('data/users/'+uid);
@@ -293,7 +325,7 @@ async function init(){
     },()=>{clearTimeout(timer);$('status').textContent='Koneksi data terputus. Muat ulang halaman untuk mencoba lagi.';$('save').disabled=true});
   }else{
     clearTimeout(timer);ready=true;$('save').disabled=false;$('impBtn').disabled=false;
-    $('status').textContent='Mode lokal: data hanya tersimpan di browser ini.';
+    $('status').textContent='Mode lokal: Supabase belum diisi, data hanya di browser ini.';
     setData(store.get('xau-trades')||[]);
   }
 }
@@ -303,6 +335,7 @@ async function retry(fn){
   }
 }
 async function writeDoc(id,body){
+  if(sb)return cloudWrite(id,body);
   if(col)return retry(()=>body?col.doc(id).set(body):col.doc(id).delete());
   const list=docs.filter(d=>d.id!==id);if(body)list.push({...body,id});
   if(!store.set('xau-trades',list))throw new Error('local');
@@ -317,6 +350,61 @@ async function persist(t,remove){
   }
   const {id,...body}=strip(t);
   return writeDoc(t.id,remove?null:col?body:strip(t));
+}
+
+/* ---------- cloud (Supabase) ---------- */
+let sb=null,user=null;
+const TABLE='jurnal_docs';
+function enable(on){$('save').disabled=$('impBtn').disabled=!on;ready=on}
+async function load(){
+  const out=[],uid=user.id;
+  for(let from=0;;from+=500){
+    const {data,error}=await sb.from(TABLE).select('id,body').order('id').range(from,from+499);
+    if(error)throw error;
+    out.push(...data.map(r=>({...r.body,id:r.id})));
+    if(data.length<500)break;
+  }
+  if(user?.id===uid)setData(out);
+}
+async function cloudWrite(id,body){
+  if(!user)throw new Error('login');
+  let q;
+  if(body){const {id:_,...b}=body;q=sb.from(TABLE).upsert({user_id:user.id,id,body:b},{onConflict:'user_id,id'})}
+  else q=sb.from(TABLE).delete().eq('id',id);
+  const {error}=await q;if(error)throw error;
+  const list=docs.filter(d=>d.id!==id);if(body)list.push({...body,id});
+  setData(list);
+}
+async function refresh(){
+  $('status').textContent='Memuat data…';
+  try{await load();enable(true);$('status').textContent='Tersimpan di cloud';$('migrate').hidden=!(docs.length===0&&(store.get('xau-trades')||[]).length)}
+  catch(e){enable(false);$('status').textContent='Gagal memuat data: '+(e.message||'periksa koneksi')}
+}
+async function session(s){
+  const next=s?.user||null;
+  if(next&&user?.id===next.id)return;
+  user=next;$('auth').hidden=!!user;$('account').hidden=!user;
+  if(user){$('who').textContent=user.email;await refresh()}
+  else{enable(false);resetForm();setData([]);$('impBox').hidden=true;pending=null;$('status').textContent='Belum masuk'}
+}
+function initCloud(){
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  enable(false);$('auth').hidden=false;
+  $('login').onsubmit=async e=>{
+    e.preventDefault();$('authErr').textContent='';
+    const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+    if(error)$('authErr').textContent='Gagal masuk: '+error.message;else $('pass').value='';
+  };
+  $('logout').onclick=()=>sb.auth.signOut();
+  $('reload').onclick=refresh;
+  $('migrate').onclick=async()=>{
+    $('migrate').disabled=true;
+    try{for(const d of store.get('xau-trades')||[])await cloudWrite(d.id,d);$('migrate').hidden=true}
+    catch(e){$('status').textContent='Unggah gagal, coba tekan lagi.'}
+    $('migrate').disabled=false;
+  };
+  /* jangan memanggil Supabase langsung di dalam callback auth */
+  sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>session(s),0));
 }
 
 /* ---------- impor laporan MT5 (.xlsx) ---------- */
@@ -392,6 +480,7 @@ async function pick(file){
 async function saveImport(){
   if(!pending||busy)return;
   busy=true;$('impSave').disabled=$('impClose').disabled=$('impBtn').disabled=true;
+  if(sb){try{await load()}catch(e){showImport('<span class="down">Cloud tidak bisa dihubungi. Coba lagi.</span>',true);busy=false;$('impSave').disabled=$('impClose').disabled=$('impBtn').disabled=false;return}}
   const before=docs.filter(d=>d.kind==='imp'),map=new Map(),extra=new Map(),incoming=new Set(pending.map(r=>r[0]));
   for(const r of stored()){if(r[12])extra.set(r[0],r[12]);if(!incoming.has(r[0])){if(!map.has(r[0]))map.set(r[0],[]);map.get(r[0]).push(r)}}
   const merged=[...[...map.values()].flat(),...pending.map(r=>extra.has(r[0])?[...r,extra.get(r[0])]:r)].sort((a,b)=>a[2].localeCompare(b[2])||a[0]-b[0]);
@@ -652,5 +741,5 @@ const c=store.get('xau-contract');if(c>0)$('contract').value=String(c).replace('
 applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDaily();renderHistory();init();
 })();
 </script>
-
-</body></html>
+</body>
+</html>
