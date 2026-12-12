@@ -1,0 +1,2 @@
+# ternakxau
+TernakXAU Journal
