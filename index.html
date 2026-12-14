@@ -125,7 +125,20 @@ input:disabled,select:disabled{opacity:.55}
 .wide{grid-column:span 2}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair span{display:block;font-size:11px;color:var(--muted)}
 @media (max-width:900px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:520px){#stats{grid-template-columns:minmax(0,1fr)}.wide{grid-column:auto}}
+/* layar sempit: kartu kecil seukuran Total lot, dua per baris */
+@media (max-width:900px){
+  .wide{grid-column:auto}
+  .wl .v{display:flex;flex-direction:column;font-size:22px}.wl .v .down{font-size:18px!important}.wl .v .hint,.wl>.hint{display:none}.wl .split{margin-top:auto}
+  .bw .pair{grid-template-columns:minmax(0,1fr);gap:4px}
+  .bw .pair>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .bw .pair .v{font-size:18px}
+}
+@media (max-width:520px){
+  #stats{gap:8px}
+  .sc:nth-child(-n+4){grid-column:span 2}
+  .sc:nth-child(n+5){padding:12px}
+  .sc:nth-child(n+5) .v.mid,.wl .v{font-size:20px}
+}
 </style>
 
 <script>
@@ -645,11 +658,11 @@ function statCards(s){
   +card('Win rate',val(pct(s.wr))+`<div class="gauge"><div><b class="up">${compact(s.wins)}</b><span>Win</span></div>${arc(s.wr/100,'var(--up)',s.n?'var(--down)':'var(--line)')}<div><b class="down">${compact(s.losses)}</b><span>Loss</span></div></div>`)
   +card('Profit factor',val(dec(s.pf))+`<div class="gauge"><div>${arc(s.pf/3,s.pf<1?'var(--down)':'var(--up)','var(--line)')}<span class="${s.pf==null?'':s.pf<1?'down':'up'}">${grade}</span></div></div><div class="hint">Gross profit / gross loss</div>`)
   +card('Avg risk : reward',val(rr==null?'–':'1 : '+nf.format(rr))+`<div class="gauge">${arc(rr==null?0:rr/(1+rr),'var(--up)',rr==null?'var(--line)':'var(--down)',true)}</div><div class="hint">Rata-rata loss : rata-rata win</div>`)
-  +card('Rata-rata win | loss',`<div class="v"><span class="up">${cash(s.aw)}</span> <span class="hint">vs</span> <span class="down" style="font-size:20px">${cash(s.al)}</span></div><div class="split">${share==null?'':`<i style="width:${share}%;background:var(--up)"></i><i style="flex:1;background:var(--down)"></i>`}</div><div class="hint">Perbandingan ukuran rata-rata profit dan loss per trade</div>`,'wide',`${m(s.aw)} vs ${m(s.al)}`)
+  +card('Rata-rata win | loss',`<div class="v"><span class="up">${cash(s.aw)}</span> <span class="hint">vs</span> <span class="down" style="font-size:20px">${cash(s.al)}</span></div><div class="split">${share==null?'':`<i style="width:${share}%;background:var(--up)"></i><i style="flex:1;background:var(--down)"></i>`}</div><div class="hint">Perbandingan ukuran rata-rata profit dan loss per trade</div>`,'wide wl',`${m(s.aw)} vs ${m(s.al)}`)
   +card('Max drawdown',val(cash(s.n?-s.dd:null),s.dd?'down':'','mid')+'<div class="hint">Penurunan terbesar dari puncak</div>','',s.n?money(-s.dd):'')
   +card('Rata-rata R',val(dec(s.r),cls(s.r||0),'mid')+'<div class="hint">Hasil dibanding risiko ke SL</div>')
   +card('Max streak',val(`<span class="up">${s.mw}</span> <span class="hint">W /</span> <span class="down">${s.ml}</span> <span class="hint">L</span>`,'','mid')+'<div class="hint">Menang / kalah beruntun</div>')
-  +card('Trade terbaik | terburuk',`<div class="pair"><div title="${m(s.best)}"><span>Terbaik</span>${val(cash(s.best),cls(s.best||0),'mid')}</div><div title="${m(s.worst)}"><span>Terburuk</span>${val(cash(s.worst),cls(s.worst||0),'mid')}</div></div>`,'wide')
+  +card('Terbaik | terburuk',`<div class="pair"><div title="${m(s.best)}"><span>Terbaik</span>${val(cash(s.best),cls(s.best||0),'mid')}</div><div title="${m(s.worst)}"><span>Terburuk</span>${val(cash(s.worst),cls(s.worst||0),'mid')}</div></div>`,'wide bw')
   +card('Total lot',val(compact(s.lot),'','mid'));
 }
 function renderStats(){
