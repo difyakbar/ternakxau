@@ -78,8 +78,10 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .seg button[data-d="Sell"][aria-pressed="true"]{background:var(--down-bg);border-color:var(--down);color:var(--down)}
 .preview{background:var(--sunk);border-radius:8px;padding:8px 11px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .err{color:var(--down);font-size:12px;min-height:1em}
-.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin-bottom:12px}
-.filters label{width:142px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) 150px 150px;gap:8px;align-items:end;margin-bottom:12px}
+#presets{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;min-width:0;padding:2px}
+#presets::-webkit-scrollbar{display:none}#presets button{flex:none;scroll-snap-align:start;white-space:nowrap}
+@media (max-width:1000px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}#presets{grid-column:1/-1}}
 .chart{position:relative;margin:16px 0}
 .chart svg{display:block;width:100%;height:220px;overflow:visible}
 .tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:12px;white-space:nowrap;top:4px}
@@ -149,11 +151,30 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <style>.auth form{max-width:420px;grid-template-columns:1fr}.top{align-items:center}.acct{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto}.acct button{padding:4px 10px;font-size:12px}#who{overflow-wrap:anywhere}#showLogin{padding:4px 12px;font-size:12px}body.ro #formCard,body.ro #impBtn,body.ro #wipe,body.ro #impBox{display:none}body.ro .two{grid-template-columns:minmax(0,1fr)}.acct{gap:8px}.ib{width:34px;height:34px;flex:none;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:0;background:var(--sunk)}.ib svg{display:block;flex:none;margin:0}.ib[hidden]{display:none}.profile{position:relative;margin-left:8px}.profile summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;border-radius:8px}.profile summary::-webkit-details-marker{display:none}.ava{width:34px;height:34px;border-radius:50%;background:var(--sunk);border:1px solid var(--line);display:grid;place-items:center}.pname{display:grid;line-height:1.25;text-align:left}.pname b{font-size:14px;font-weight:600}.pname small{font-size:11px;color:var(--muted)}.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:220px;box-shadow:0 12px 30px #0008}@media (max-width:420px){.pname{display:none}}
+.menu{width:min(270px,calc(100vw - 32px));max-height:75vh;overflow:auto}.menu .tools{display:grid;gap:8px;border-block:1px solid var(--line);padding-block:10px}.menu .tools label{width:auto}.menu button{width:100%}
+.chips{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;min-width:0;padding-block:2px}
+.chips::-webkit-scrollbar{display:none}.chips button{flex:none;scroll-snap-align:start;white-space:nowrap}
+.ecobar{display:flex;gap:8px 20px;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px}.ecobar .chips{max-width:100%}
+#ecoDays{margin-bottom:10px}#ecoDays button{min-width:76px;display:grid;gap:0;line-height:1.3}#ecoDays small{font-size:11px;color:var(--muted)}
+#ecoNext{border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#ecoList{display:grid;max-height:460px;overflow:auto;font-family:'IBM Plex Sans',system-ui,sans-serif}
+.ev{display:grid;grid-template-columns:52px 46px 14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.ev.past{opacity:.5}.ev time{font-weight:600}.ev .cur{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:5px;text-align:center;padding:1px 0}
+.imp3,.imp2,.imp1,.imp0{width:10px;height:10px;border-radius:50%;background:var(--muted)}.imp3{background:var(--down)}.imp2{background:#f5a524}.imp1{background:#e7d66b}
+.ev .t{overflow-wrap:anywhere}.ev .nums{display:flex;gap:16px;text-align:right;font-size:13px;font-weight:500}.ev .nums span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase}.ev .nums div{min-width:56px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;margin-right:5px;width:8px;height:8px}
+@media (max-width:600px){.ev{grid-template-columns:46px 42px 10px minmax(0,1fr);gap:4px 8px}.ev .nums{grid-column:4;text-align:left}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><b>XAUUSD</b><div class="acct"><span class="eyebrow" id="status">Memuat data…</span><button class="ib" id="addBtn" title="Tambah transaksi" aria-label="Tambah transaksi" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="reload" title="Muat ulang data" aria-label="Muat ulang data"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></svg></button><details class="profile" id="account" hidden><summary><span class="ava"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="pname"><b id="uname"></b><small>Pemilik jurnal</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu"><span class="muted small" id="who"></span><button id="migrate" hidden>Unggah data browser ini ke cloud</button><button id="logout">Keluar</button></div></details><button id="showLogin" hidden>Masuk</button></div></div>
+  <div class="top"><b>XAUUSD</b><div class="acct"><span class="eyebrow" id="status">Memuat data…</span><button class="ib" id="addBtn" title="Tambah transaksi" aria-label="Tambah transaksi" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="reload" title="Muat ulang data" aria-label="Muat ulang data"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></svg></button><details class="profile" id="account" hidden><summary><span class="ava"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="pname"><b id="uname"></b><small>Pemilik jurnal</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu"><span class="muted small" id="who"></span><div class="tools">
+      <label>Simbol<select id="symf"><option value="xau">XAUUSD saja</option><option value="all">Semua simbol</option></select></label>
+      <label>Jam &amp; tanggal impor<select id="tz"><option value="7">WIB (server + 7 jam)</option><option value="0">Waktu server MT5</option></select></label>
+      <button class="primary" id="impBtn" disabled>Impor Excel MT5</button>
+      <button id="export" hidden>Ekspor CSV</button>
+      <input type="file" id="file" accept=".xlsx" hidden>
+    </div><button id="migrate" hidden>Unggah data browser ini ke cloud</button><button id="logout">Keluar</button></div></details><button id="showLogin" hidden>Masuk</button></div></div>
   <header class="hero">
     <div><h1>Jurnal <span>TernakXAU</span></h1><p class="tag">Catatan <em>Trading</em> Emas</p></div>
     <div>
@@ -162,13 +183,7 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
     </div>
   </header>
   <div class="row">
-    <div class="tools">
-      <label>Simbol<select id="symf"><option value="xau">XAUUSD saja</option><option value="all">Semua simbol</option></select></label>
-      <label>Jam &amp; tanggal impor<select id="tz"><option value="7">WIB (server + 7 jam)</option><option value="0">Waktu server MT5</option></select></label>
-      <button class="primary" id="impBtn" disabled>Impor Excel MT5</button>
-      <button id="export" hidden>Ekspor CSV</button>
-      <input type="file" id="file" accept=".xlsx" hidden>
-    </div>
+    
   </div>
   <section class="card auth" id="auth" hidden>
     <h2>Masuk untuk membuka jurnal</h2>
@@ -229,6 +244,18 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
       </form>
     </section>
   </div>
+
+  <section class="card" id="ecoBox">
+    <div class="bar"><div><h2>Kalender ekonomi</h2><span class="muted small">Minggu ini, jam WIB</span></div><span class="muted small" id="ecoUpdated"></span></div>
+    <div class="ecobar">
+      <div class="chips" id="ecoCur" role="group" aria-label="Mata uang"><button data-v="usd">USD saja</button><button data-v="all">Semua mata uang</button></div>
+      <div class="chips" id="ecoImp" role="group" aria-label="Dampak"><button data-v="3">Tinggi</button><button data-v="2">Sedang +</button><button data-v="0">Semua</button></div>
+    </div>
+    <div id="ecoNext" hidden></div>
+    <div class="chips" id="ecoDays" role="group" aria-label="Hari"></div>
+    <div id="ecoList" aria-live="polite"><p class="muted">Memuat kalender…</p></div>
+    <div class="legend"><span><i class="imp3"></i>Dampak tinggi</span><span><i class="imp2"></i>Sedang</span><span><i class="imp1"></i>Rendah</span><span>Sumber data: <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener" style="color:inherit">Forex Factory</a></span></div>
+  </section>
 
   <section class="card data">
     <div class="bar"><h2>Statistik trading</h2><span class="muted small" id="rangeLabel"></span></div>
@@ -496,7 +523,7 @@ function parseReport(sheet){
   return {rows,reported:tot?tot.slice(1).find(v=>typeof v==='number'):null};
 }
 const stored=()=>docs.filter(d=>d.kind==='imp').flatMap(rowsOf);
-function showImport(html,canSave){$('impBox').hidden=false;$('impInfo').innerHTML=html;$('impSave').hidden=!canSave}
+function showImport(html,canSave){const first=$('impBox').hidden;$('impBox').hidden=false;if($('account'))$('account').open=false;if(first)$('impBox').scrollIntoView({behavior:'smooth',block:'center'});$('impInfo').innerHTML=html;$('impSave').hidden=!canSave}
 async function pick(file){
   pending=null;$('impBar').hidden=true;showImport('Membaca file…',false);
   try{
@@ -668,6 +695,8 @@ function statCards(s){
 function renderStats(){
   const list=filtered(),s=calc(list);
   document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===preset));
+  const act=$('presets').querySelector('[aria-pressed="true"]'),box=$('presets');
+  if(act&&(act.offsetLeft-box.offsetLeft<box.scrollLeft||act.offsetLeft-box.offsetLeft+act.offsetWidth>box.scrollLeft+box.clientWidth))box.scrollLeft=act.offsetLeft-box.offsetLeft-8;
   $('rangeLabel').textContent=(from||to)?(from?fmtD(from):'awal')+' – '+(to?fmtD(to):'sekarang'):'Semua tanggal';
   $('stats').innerHTML=statCards(s);
   drawChart(list);
@@ -803,6 +832,64 @@ $('symf').onchange=e=>{symf=e.target.value;store.set('xau-symf',symf);resetForm(
 $('tz').onchange=e=>{tz=+e.target.value;store.set('xau-tz',tz);resetForm();rebuild()};
 const c=store.get('xau-contract');if(c>0)$('contract').value=String(c).replace('.',',');
 applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDaily();renderHistory();init();
+})();
+</script>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id),mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TZ='Asia/Jakarta';
+  const dayKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+  const clock=d=>d.toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+  const label=(k,o)=>new Date(k+'T12:00:00+07:00').toLocaleDateString('id-ID',{timeZone:TZ,...o});
+  const LEVEL={High:3,Medium:2,Low:1};
+  let events=[],cur=mem.get('eco-cur')||'usd',imp=+(mem.get('eco-imp')??2),sel=dayKey(new Date()),today=sel,fetched=0;
+
+  const match=()=>events.filter(e=>(cur==='all'||e.currency==='USD'||e.currency==='All')&&e.level>=imp);
+  function render(){
+    for(const [id,v] of [['ecoCur',cur],['ecoImp',String(imp)]])$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+    if(!events.length)return;
+    const list=match(),days=[...new Set(events.map(e=>e.day))].sort(),now=Date.now();
+    if(!days.includes(sel))sel=days.find(d=>d>=today)||days[days.length-1];
+    $('ecoDays').innerHTML=days.map(d=>{const n=list.filter(e=>e.day===d).length;return `<button data-d="${d}" aria-pressed="${d===sel}">${d===today?'Hari ini':label(d,{weekday:'short'})}<small>${label(d,{day:'numeric',month:'short'})} · ${n}</small></button>`}).join('');
+    const on=$('ecoDays').querySelector('[aria-pressed="true"]');
+    if(on)$('ecoDays').scrollLeft=on.offsetLeft-$('ecoDays').offsetLeft-8;
+    const rows=list.filter(e=>e.day===sel);
+    $('ecoList').innerHTML=rows.map(e=>`<div class="ev ${e.at<now?'past':''}"><time>${e.impact==='Holiday'?'Libur':clock(e.at)}</time><span class="cur">${esc(e.currency)}</span><i class="imp${e.level}" title="Dampak ${esc(e.impact)}"></i><div class="t">${esc(e.title)}</div>${e.forecast||e.previous?`<div class="nums"><div><span>Prakiraan</span>${esc(e.forecast||'–')}</div><div><span>Sebelumnya</span>${esc(e.previous||'–')}</div></div>`:''}</div>`).join('')||'<p class="muted">Tidak ada berita yang cocok dengan filter pada hari ini.</p>';
+    next();
+  }
+  function next(){
+    const e=match().filter(x=>x.at>Date.now()&&x.level>=Math.max(imp,3))[0];
+    $('ecoNext').hidden=!e;if(!e)return;
+    const m=Math.ceil((e.at-Date.now())/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+    $('ecoNext').innerHTML=`<span><span class="muted">Dampak tinggi berikutnya</span><br><b>${esc(e.currency)} · ${esc(e.title)}</b></span><span style="text-align:right"><b class="down">${d?d+' hari ':''}${h?h+' jam ':''}${d?'':m%60+' mnt'}</b> lagi<br><span class="muted">${label(e.day,{weekday:'short',day:'numeric',month:'short'})}, ${clock(e.at)} WIB</span></span>`;
+  }
+  async function load(){
+    fetched=Date.now();
+    try{
+      const r=await fetch('/api/calendar');if(!r.ok)throw 0;
+      const j=await r.json();
+      events=j.events.map(e=>{const at=new Date(e.date);return {...e,at,day:dayKey(at),level:LEVEL[e.impact]||0}}).sort((a,b)=>a.at-b.at);
+      $('ecoUpdated').textContent='Diambil '+clock(new Date(j.updated))+' WIB';
+      if(!events.length)$('ecoList').innerHTML='<p class="muted">Belum ada data untuk minggu ini.</p>';
+      render();
+    }catch(x){
+      if(!events.length)$('ecoList').innerHTML='<p class="muted">Kalender belum bisa dimuat. Pastikan file api/calendar.js sudah ada di GitHub, lalu muat ulang halaman.</p>';
+    }
+  }
+  $('ecoCur').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.v;mem.set('eco-cur',cur);render()};
+  $('ecoImp').onclick=e=>{const b=e.target.closest('button');if(!b)return;imp=+b.dataset.v;mem.set('eco-imp',imp);render()};
+  $('ecoDays').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.d;render()};
+  /* ganti hari dan ambil ulang data otomatis */
+  function tick(){
+    if(document.hidden)return;
+    const now=dayKey(new Date());
+    if(now!==today){today=sel=now;load()}
+    else if(Date.now()-fetched>18e5)load();
+    else if(events.length)render();
+  }
+  document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
+  render();load();
 })();
 </script>
 </body>
