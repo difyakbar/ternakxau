@@ -104,11 +104,26 @@ input:disabled,select:disabled{opacity:.55}
 .data td,.data td b,.data .kpi b{font-weight:500;font-variant-numeric:tabular-nums lining-nums}
 .data td,.data td b{font-size:13px}
 .data .kpi small,.data th,.data label{text-transform:none;letter-spacing:0;font-size:11.5px}
-#stats b{white-space:nowrap}
-#stats{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
-#stats .kpi{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
 @media (max-width:900px){#dayKpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:460px){#dayKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* kartu statistik */
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sc{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.sc>small{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:600;color:var(--muted)}
+.sc .v{font-size:28px;font-weight:700;line-height:1.15;white-space:nowrap}
+.sc .v.mid{font-size:22px}
+.sc .hint{font-size:12px;color:var(--muted);margin-top:auto}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+.sub span{display:block;font-size:11px;color:var(--muted)}.sub b{font-size:15px;font-weight:600}
+.gauge{display:flex;align-items:flex-end;justify-content:center;gap:10px;min-height:66px;margin-top:auto;text-align:center}
+.gauge svg{width:92px;flex:none;height:auto}
+.gauge>div:only-child{display:flex;flex-direction:column;align-items:center;gap:2px}
+.gauge b{display:block;font-size:16px;font-weight:700}.gauge span{font-size:11px;color:var(--muted)}
+.split{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line);gap:2px}
+.split i{display:block;height:100%}
+.wide{grid-column:span 2}
+@media (max-width:900px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){#stats{grid-template-columns:minmax(0,1fr)}.wide{grid-column:auto}}
 </style>
 
 <script>
@@ -118,11 +133,12 @@ const SUPABASE_URL = 'https://vjnizmkxwgdnzxmceykc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<style>.auth form{max-width:420px;grid-template-columns:1fr}.top{align-items:center}.acct{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto}.acct button{padding:4px 10px;font-size:12px}#who{overflow-wrap:anywhere}</style>
+<style>.auth form{max-width:420px;grid-template-columns:1fr}.top{align-items:center}.acct{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto}.acct button{padding:4px 10px;font-size:12px}#who{overflow-wrap:anywhere}#showLogin{padding:4px 12px;font-size:12px}body.ro #formCard,body.ro #impBtn,body.ro #wipe,body.ro #impBox{display:none}body.ro .two{grid-template-columns:minmax(0,1fr)}.acct{gap:8px}.ib{width:34px;height:34px;padding:0;display:grid;place-items:center;background:var(--sunk)}.profile{position:relative;margin-left:8px}.profile summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;border-radius:8px}.profile summary::-webkit-details-marker{display:none}.ava{width:34px;height:34px;border-radius:50%;background:var(--sunk);border:1px solid var(--line);display:grid;place-items:center}.pname{display:grid;line-height:1.25;text-align:left}.pname b{font-size:14px;font-weight:600}.pname small{font-size:11px;color:var(--muted)}.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:220px;box-shadow:0 12px 30px #0008}@media (max-width:420px){.pname{display:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><b>XAUUSD</b><div class="acct"><span class="eyebrow" id="status">Memuat data…</span><div class="row" id="account" hidden><span class="muted small" id="who"></span><button id="reload">Muat ulang data</button><button id="logout">Keluar</button><button id="migrate" hidden>Unggah data browser ini ke cloud</button></div></div></div>
+  <div class="top"><b>XAUUSD</b><div class="acct"><span class="eyebrow" id="status">Memuat data…</span><button class="ib" id="addBtn" title="Tambah transaksi" aria-label="Tambah transaksi" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="reload" title="Muat ulang data" aria-label="Muat ulang data"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></svg></button><details class="profile" id="account" hidden><summary><span class="ava"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="pname"><b id="uname"></b><small>Pemilik jurnal</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu"><span class="muted small" id="who"></span><button id="migrate" hidden>Unggah data browser ini ke cloud</button><button id="logout">Keluar</button></div></details><button id="showLogin" hidden>Masuk</button></div></div>
   <header class="hero">
     <div><h1>Jurnal <span>TernakXAU</span></h1><p class="tag">Catatan <em>Trading</em> Emas</p></div>
     <div>
@@ -173,7 +189,7 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
       <p class="small muted" id="monthSum"></p>
     </section>
 
-    <section class="card">
+    <section class="card" id="formCard">
       <div class="bar"><h2 id="formTitle">Input jurnal</h2></div>
       <form id="form" novalidate>
         <label>Tanggal tutup<input type="date" id="date"></label>
@@ -206,7 +222,7 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
       <label>Dari<input type="date" id="from"></label>
       <label>Sampai<input type="date" id="to"></label>
     </div>
-    <div class="kpis" id="stats"></div>
+    <div id="stats"></div>
     <div class="chart"><h3>Kurva ekuitas (P/L kumulatif, USD)</h3><div id="chart"></div><div class="tip" id="tip" hidden></div></div>
     <div class="breaks" id="breaks"></div>
   </section>
@@ -288,7 +304,7 @@ function rebuild(){
     if(d.kind==='imp')rowsOf(d).forEach((r,i)=>list.push(fromRow(r,d.id,i)));
     else list.push(mk(d));
   }
-  demo=docs.length===0&&!store.get('xau-nodemo');
+  demo=docs.length===0&&!sb&&!store.get('xau-nodemo');
   all=(demo?sample():list).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   trades=symf==='all'?all:all.filter(t=>isXau(t.symbol));
   render();
@@ -356,7 +372,7 @@ let sb=null,user=null;
 const TABLE='jurnal_docs';
 function enable(on){$('save').disabled=$('impBtn').disabled=!on;ready=on}
 async function load(){
-  const out=[],uid=user.id;
+  const out=[],uid=user?.id;
   for(let from=0;;from+=500){
     const {data,error}=await sb.from(TABLE).select('id,body').order('id').range(from,from+499);
     if(error)throw error;
@@ -376,19 +392,25 @@ async function cloudWrite(id,body){
 }
 async function refresh(){
   $('status').textContent='Memuat data…';
-  try{await load();enable(true);$('status').textContent='Tersimpan di cloud';$('migrate').hidden=!(docs.length===0&&(store.get('xau-trades')||[]).length)}
-  catch(e){enable(false);$('status').textContent='Gagal memuat data: '+(e.message||'periksa koneksi')}
+  try{
+    await load();
+    if(!user){$('status').textContent=docs.length?'Mode lihat saja':'Belum ada data publik';return}
+    enable(true);$('status').textContent='';$('migrate').hidden=!(docs.length===0&&(store.get('xau-trades')||[]).length);
+  }catch(e){enable(false);$('status').textContent=user?'Gagal memuat data: '+(e.message||'periksa koneksi'):'Data publik belum bisa dibaca'}
 }
 async function session(s){
   const next=s?.user||null;
   if(next&&user?.id===next.id)return;
-  user=next;$('auth').hidden=!!user;$('account').hidden=!user;
-  if(user){$('who').textContent=user.email;await refresh()}
-  else{enable(false);resetForm();setData([]);$('impBox').hidden=true;pending=null;$('status').textContent='Belum masuk'}
+  user=next;document.body.classList.toggle('ro',!user);
+  $('auth').hidden=true;$('account').hidden=!user;$('showLogin').hidden=!!user;
+  $('who').textContent=user?.email||'';const nm=(user?.email||'').split('@')[0];$('uname').textContent=nm.charAt(0).toUpperCase()+nm.slice(1);$('account').open=false;$('addBtn').hidden=!user;$('migrate').hidden=true;
+  enable(false);resetForm();setData([]);$('impBox').hidden=$('wipeBox').hidden=true;pending=null;
+  await refresh();
 }
 function initCloud(){
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  enable(false);$('auth').hidden=false;
+  enable(false);document.body.classList.add('ro');setData([]);
+  $('showLogin').onclick=()=>{$('auth').hidden=!$('auth').hidden;if(!$('auth').hidden)$('email').focus()};
   $('login').onsubmit=async e=>{
     e.preventDefault();$('authErr').textContent='';
     const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
@@ -396,6 +418,8 @@ function initCloud(){
   };
   $('logout').onclick=()=>sb.auth.signOut();
   $('reload').onclick=refresh;
+  $('addBtn').onclick=()=>{$('formCard').scrollIntoView({behavior:'smooth'});$('lot').focus({preventScroll:true})};
+  document.addEventListener('click',e=>{if(!$('account').contains(e.target))$('account').open=false});
   $('migrate').onclick=async()=>{
     $('migrate').disabled=true;
     try{for(const d of store.get('xau-trades')||[])await cloudWrite(d.id,d);$('migrate').hidden=true}
@@ -604,11 +628,34 @@ function applyPreset(p){
   $('from').value=from;$('to').value=to;
 }
 const filtered=()=>trades.filter(t=>(!from||t.date>=from)&&(!to||t.date<=to));
+/* busur: porsi 0..1; ring=true membuat lingkaran penuh */
+function arc(f,color,track,ring){
+  const d=ring?'M50 8a36 36 0 1 1 -.01 0':'M10 50a40 40 0 0 1 80 0',p=Math.max(0,Math.min(1,f||0))*100;
+  return `<svg viewBox="0 0 100 ${ring?88:56}" aria-hidden="true"><path d="${d}" fill="none" stroke="${track}" stroke-width="7" stroke-linecap="round"/>${p>0?`<path d="${d}" pathLength="100" stroke-dasharray="${p} 200" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"/>`:''}</svg>`;
+}
+function statCards(s){
+  const card=(label,body,cl='',full='')=>`<div class="sc ${cl}" title="${full}"><small>${label}</small>${body}</div>`;
+  const val=(v,c='',size='')=>`<div class="v ${size} ${c}">${v}</div>`;
+  const rr=s.aw!=null&&s.al?s.aw/Math.abs(s.al):null;
+  const grade=s.pf==null?'Belum ada data':s.pf<1?'Masih rugi':s.pf<1.5?'Tipis':s.pf<2?'Bagus':'Sangat bagus';
+  const share=s.aw!=null&&s.al!=null?s.aw/(s.aw+Math.abs(s.al))*100:null;
+  return card('Net profit',val(cash(s.n?s.net:null),cls(s.net))+`<div class="hint">Total P/L terealisasi</div><div class="sub"><div><span>Ekspektasi</span><b class="${cls(s.exp||0)}">${cash(s.exp)}</b></div><div><span>Total trade</span><b>${compact(s.n)}</b></div></div>`,'',s.n?money(s.net):'')
+  +card('Win rate',val(pct(s.wr))+`<div class="gauge"><div><b class="up">${compact(s.wins)}</b><span>Win</span></div>${arc(s.wr/100,'var(--up)',s.n?'var(--down)':'var(--line)')}<div><b class="down">${compact(s.losses)}</b><span>Loss</span></div></div>`)
+  +card('Profit factor',val(dec(s.pf))+`<div class="gauge"><div>${arc(s.pf/3,s.pf<1?'var(--down)':'var(--up)','var(--line)')}<span class="${s.pf==null?'':s.pf<1?'down':'up'}">${grade}</span></div></div><div class="hint">Gross profit / gross loss</div>`)
+  +card('Avg risk : reward',val(rr==null?'–':'1 : '+nf.format(rr))+`<div class="gauge">${arc(rr==null?0:rr/(1+rr),'var(--up)',rr==null?'var(--line)':'var(--down)',true)}</div><div class="hint">Rata-rata loss : rata-rata win</div>`)
+  +card('Rata-rata win | loss',`<div class="v"><span class="up">${cash(s.aw)}</span> <span class="hint">vs</span> <span class="down" style="font-size:20px">${cash(s.al)}</span></div><div class="split">${share==null?'':`<i style="width:${share}%;background:var(--up)"></i><i style="flex:1;background:var(--down)"></i>`}</div><div class="hint">Perbandingan ukuran rata-rata profit dan loss per trade</div>`,'wide',`${m(s.aw)} vs ${m(s.al)}`)
+  +card('Max drawdown',val(cash(s.n?-s.dd:null),s.dd?'down':'','mid')+'<div class="hint">Penurunan terbesar dari puncak</div>','',s.n?money(-s.dd):'')
+  +card('Rata-rata R',val(dec(s.r),cls(s.r||0),'mid')+'<div class="hint">Hasil dibanding risiko ke SL</div>')
+  +card('Max streak',val(`<span class="up">${s.mw}</span> <span class="hint">W /</span> <span class="down">${s.ml}</span> <span class="hint">L</span>`,'','mid')+'<div class="hint">Menang / kalah beruntun</div>')
+  +card('Trade terbaik',val(cash(s.best),cls(s.best||0),'mid'),'',m(s.best))
+  +card('Trade terburuk',val(cash(s.worst),cls(s.worst||0),'mid'),'',m(s.worst))
+  +card('Total lot',val(compact(s.lot),'','mid'));
+}
 function renderStats(){
   const list=filtered(),s=calc(list);
   document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===preset));
   $('rangeLabel').textContent=(from||to)?(from?fmtD(from):'awal')+' – '+(to?fmtD(to):'sekarang'):'Semua tanggal';
-  $('stats').innerHTML=[['Net P/L',s.net],['Transaksi'],['Win rate'],['Profit factor'],['Ekspektasi per trade',s.exp],['Rata-rata R'],['Rata-rata profit',s.aw],['Rata-rata loss',s.al],['Trade terbaik',s.best],['Trade terburuk',s.worst],['Max drawdown',-s.dd]].map(([l,v])=>v!==undefined?kpi(l,cash(v),v==null?'':cls(v),m(v)):l==='Transaksi'?kpi(l,compact(s.n)):l==='Win rate'?kpi(l,pct(s.wr)):l==='Profit factor'?kpi(l,dec(s.pf)):kpi(l,dec(s.r),cls(s.r||0))).join('')+kpi('Menang / kalah beruntun',s.mw+' / '+s.ml)+kpi('Total lot',compact(s.lot));
+  $('stats').innerHTML=statCards(s);
   drawChart(list);
   const group=(title,key)=>{
     const g={};for(const t of list)(g[t[key]||'Tanpa label']||(g[t[key]||'Tanpa label']=[])).push(t);
@@ -628,7 +675,11 @@ function drawChart(list){
   const x=i=>L+i*(W-L-R)/(pts.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
   let g='';for(let v=lo;v<=hi+step/2;v+=step){const z=Math.abs(v)<step/100;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(${z?'--muted':'--line'})"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${z?'0':short(v)}</text>`}
   const line=pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva ekuitas, akhir ${money(eq)}">${g}<path d="${line}L${x(pts.length-1)} ${y(0)}L${L} ${y(0)}Z" fill="var(--gold-fill)" opacity=".14"/><path d="${line}" fill="none" stroke="var(--gold-fill)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(pts.length-1)}" cy="${y(eq)}" r="4.5" fill="var(--gold-fill)" stroke="var(--surface)" stroke-width="2"/><line id="cross" y1="${T}" y2="${H-B}" stroke="var(--muted)" visibility="hidden"/><text x="${L}" y="${H-4}" font-size="11" fill="var(--muted)">${fmtD(list[0].date,{day:'numeric',month:'short'})}</text><text x="${W-R}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmtD(list[list.length-1].date,{day:'numeric',month:'short'})}</text></svg>`;
+  /* titik nol menentukan batas warna hijau dan merah */
+  const z=Math.max(0,Math.min(1,(y(0)-T)/(H-T-B)));
+  const grad=(id,stops)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${H-B}">${stops.map(([o,c,a])=>`<stop offset="${o}" style="stop-color:var(${c});stop-opacity:${a}"/>`).join('')}</linearGradient>`;
+  const defs='<defs>'+grad('eqLine',[[z,'--up',1],[z,'--down',1]])+grad('eqFill',[[0,'--up',.45],[z,'--up',.04],[z,'--down',.04],[1,'--down',.45]])+'</defs>';
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva ekuitas, akhir ${money(eq)}">${defs}${g}<path d="${line}L${x(pts.length-1)} ${y(0)}L${L} ${y(0)}Z" fill="url(#eqFill)"/><path d="${line}" fill="none" stroke="url(#eqLine)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(pts.length-1)}" cy="${y(eq)}" r="4.5" fill="var(${eq<0?'--down':'--up'})" stroke="var(--surface)" stroke-width="2"/><line id="cross" y1="${T}" y2="${H-B}" stroke="var(--muted)" visibility="hidden"/><text x="${L}" y="${H-4}" font-size="11" fill="var(--muted)">${fmtD(list[0].date,{day:'numeric',month:'short'})}</text><text x="${W-R}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmtD(list[list.length-1].date,{day:'numeric',month:'short'})}</text></svg>`;
   const svg=box.firstChild,tip=$('tip'),cross=svg.querySelector('#cross');
   svg.onpointermove=e=>{
     const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)*W/rc.width;
@@ -641,7 +692,7 @@ function drawChart(list){
 }
 function renderHistory(){
   const list=filtered().slice().reverse();
-  $('history').innerHTML=list.length?`<table><tr><th>Tanggal</th><th>Simbol</th><th>Arah</th><th>Lot</th><th>Entry</th><th>Exit</th><th>Pips</th><th>R</th><th>P/L</th><th style="text-align:left">Setup / catatan</th><th></th></tr>${list.slice(0,200).map(t=>`<tr><td>${fmtD(t.date)} <span class="muted">${esc(t.time)}</span></td><td>${esc(t.symbol||'XAUUSD')}</td><td class="${t.dir==='Buy'?'up':'down'}">${esc(t.dir)}</td><td>${nf.format(t.lot)}</td><td>${nf.format(t.entry)}</td><td>${nf.format(t.exit)}</td><td class="${cls(t.pips||0)}">${t.pips==null?'–':minus(Math.round(t.pips))}</td><td class="${cls(t.r||0)}">${dec(t.r)}</td><td class="${cls(t.net)}"><b>${money(t.net)}</b></td><td class="note">${esc(t.setup)}${t.note?`<div class="muted small">${esc(t.note)}</div>`:''}</td><td>${demo?'':`<button data-edit="${esc(t.id)}">Ubah</button> <button data-del="${esc(t.id)}" class="${delArm===t.id?'down':''}">${delArm===t.id?'Yakin hapus?':'Hapus'}</button>`}</td></tr>`).join('')}</table>${list.length>200?`<p class="muted small">Menampilkan 200 dari ${list.length} transaksi. Persempit filter untuk melihat yang lain.</p>`:''}`:'<p class="muted">Tidak ada transaksi pada rentang tanggal ini.</p>';
+  $('history').innerHTML=list.length?`<table><tr><th>Tanggal</th><th>Simbol</th><th>Arah</th><th>Lot</th><th>Entry</th><th>Exit</th><th>Pips</th><th>R</th><th>P/L</th><th style="text-align:left">Setup / catatan</th><th></th></tr>${list.slice(0,200).map(t=>`<tr><td>${fmtD(t.date)} <span class="muted">${esc(t.time)}</span></td><td>${esc(t.symbol||'XAUUSD')}</td><td class="${t.dir==='Buy'?'up':'down'}">${esc(t.dir)}</td><td>${nf.format(t.lot)}</td><td>${nf.format(t.entry)}</td><td>${nf.format(t.exit)}</td><td class="${cls(t.pips||0)}">${t.pips==null?'–':minus(Math.round(t.pips))}</td><td class="${cls(t.r||0)}">${dec(t.r)}</td><td class="${cls(t.net)}"><b>${money(t.net)}</b></td><td class="note">${esc(t.setup)}${t.note?`<div class="muted small">${esc(t.note)}</div>`:''}</td><td>${demo||(sb&&!user)?'':`<button data-edit="${esc(t.id)}">Ubah</button> <button data-del="${esc(t.id)}" class="${delArm===t.id?'down':''}">${delArm===t.id?'Yakin hapus?':'Hapus'}</button>`}</td></tr>`).join('')}</table>${list.length>200?`<p class="muted small">Menampilkan 200 dari ${list.length} transaksi. Persempit filter untuk melihat yang lain.</p>`:''}`:'<p class="muted">Tidak ada transaksi pada rentang tanggal ini.</p>';
 }
 function renderHero(){
   const s=calc(trades),n=trades.length;
