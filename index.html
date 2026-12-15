@@ -97,7 +97,10 @@ input[type="date"]{cursor:pointer}
   #statsCard{grid-column:1;grid-row:1/span 4}
   .rcol>:nth-child(1){grid-column:2;grid-row:1}
   .rcol>:nth-child(2){grid-column:2;grid-row:2}
-  #dailyCard{grid-column:2;grid-row:3}
+  #dailyCard{grid-column:2;grid-row:3/span 2;align-self:stretch}
+  /* kedua kolom saling mengikuti: tinggi akhir = yang terpanjang, tanpa scroll dalam kartu */
+  #statsCard{align-self:stretch;display:flex;flex-direction:column}
+  #statsCard>*{flex:none}
   /* hero sejajar dengan kolom kanan */
   .wrap .hero{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
 }
@@ -115,7 +118,7 @@ h1{font-size:clamp(50px,9vw,108px);font-weight:800;line-height:.86;letter-spacin
 h1 span{display:block}
 .tag{font-size:clamp(24px,3.6vw,40px);font-weight:700;letter-spacing:-.025em;margin:18px 0 0;line-height:1.1}
 .tag em{font-size:1.14em}
-.lead{font-size:18px;line-height:1.45;margin:0 0 20px;max-width:34ch;text-wrap:balance}
+.lead{font-family:var(--display);font-size:clamp(20px,1.75vw,32px);font-weight:700;line-height:1.2;letter-spacing:-.025em;margin:0 0 12px;max-width:none;text-wrap:balance}
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0;font-size:14px}
 dt{color:var(--muted)}dd{margin:0}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -193,7 +196,7 @@ input:disabled,select:disabled{opacity:.55}
 .data .kpi small,.data th,.data label{text-transform:none;letter-spacing:0;font-size:11.5px}
 @media (max-width:900px){#dayKpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:460px){#dayKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.quote{margin:0 0 20px}.quote blockquote{margin:0 0 6px}.quote figcaption{font-size:13px;color:var(--muted)}
+.quote{margin:0 0 20px}.quote blockquote{margin:0 0 6px}.quote figcaption{font-size:clamp(14px,1.1vw,17px);color:var(--muted)}
 /* kartu statistik */
 #stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .sc{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -821,7 +824,11 @@ function drawChart(list){
   const z=Math.max(0,Math.min(1,(y(0)-T)/(H-T-B)));
   const grad=(id,stops)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${H-B}">${stops.map(([o,c,a])=>`<stop offset="${o}" style="stop-color:var(${c});stop-opacity:${a}"/>`).join('')}</linearGradient>`;
   const defs='<defs>'+grad('eqLine',[[z,'--up',1],[z,'--down',1]])+grad('eqFill',[[0,'--up',.45],[z,'--up',.04],[z,'--down',.04],[1,'--down',.45]])+'</defs>';
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva ekuitas, akhir ${money(eq)}">${defs}${g}<path d="${line}L${x(pts.length-1)} ${y(0)}L${L} ${y(0)}Z" fill="url(#eqFill)"/><path d="${line}" fill="none" stroke="url(#eqLine)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(pts.length-1)}" cy="${y(eq)}" r="4.5" fill="var(${eq<0?'--down':'--up'})" stroke="var(--surface)" stroke-width="2"/><line id="cross" y1="${T}" y2="${H-B}" stroke="var(--muted)" visibility="hidden"/><text x="${L}" y="${H-4}" font-size="11" fill="var(--muted)">${fmtD(list[0].date,{day:'numeric',month:'short'})}</text><text x="${W-R}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmtD(list[list.length-1].date,{day:'numeric',month:'short'})}</text></svg>`;
+  /* label tanggal (dengan tahun) di bawah: awal, tengah, akhir; lebih rapat jika ruang cukup */
+  const nt=W<520?3:5,xl=Array.from({length:nt},(_,k)=>{
+    const i=Math.round(k*(pts.length-1)/(nt-1)),d=list[Math.max(0,i-1)].date,px=x(i),an=k===0?'start':k===nt-1?'end':'middle';
+    return `<line x1="${px}" x2="${px}" y1="${H-B}" y2="${H-B+4}" stroke="var(--muted)"/><text x="${px}" y="${H-4}" text-anchor="${an}" font-size="11" fill="var(--muted)">${fmtD(d)}</text>`}).join('');
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva ekuitas, akhir ${money(eq)}">${defs}${g}<path d="${line}L${x(pts.length-1)} ${y(0)}L${L} ${y(0)}Z" fill="url(#eqFill)"/><path d="${line}" fill="none" stroke="url(#eqLine)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(pts.length-1)}" cy="${y(eq)}" r="4.5" fill="var(${eq<0?'--down':'--up'})" stroke="var(--surface)" stroke-width="2"/><line id="cross" y1="${T}" y2="${H-B}" stroke="var(--muted)" visibility="hidden"/>${xl}</svg>`;
   const svg=box.firstChild,tip=$('tip'),cross=svg.querySelector('#cross');
   svg.onpointermove=e=>{
     const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)*W/rc.width;
