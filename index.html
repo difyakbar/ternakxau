@@ -864,17 +864,20 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     const m=Math.ceil((e.at-Date.now())/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
     $('ecoNext').innerHTML=`<span><span class="muted">Dampak tinggi berikutnya</span><br><b>${esc(e.currency)} · ${esc(e.title)}</b></span><span style="text-align:right"><b class="down">${d?d+' hari ':''}${h?h+' jam ':''}${d?'':m%60+' mnt'}</b> lagi<br><span class="muted">${label(e.day,{weekday:'short',day:'numeric',month:'short'})}, ${clock(e.at)} WIB</span></span>`;
   }
-  async function load(){
+   async function load(){
     fetched=Date.now();
     try{
-      const r=await fetch('/api/calendar');if(!r.ok)throw 0;
+      const r=await fetch('/api/calendar');if(!r.ok)throw r.status;
       const j=await r.json();
       events=j.events.map(e=>{const at=new Date(e.date);return {...e,at,day:dayKey(at),level:LEVEL[e.impact]||0}}).sort((a,b)=>a.at-b.at);
       $('ecoUpdated').textContent='Diambil '+clock(new Date(j.updated))+' WIB';
       if(!events.length)$('ecoList').innerHTML='<p class="muted">Belum ada data untuk minggu ini.</p>';
       render();
     }catch(x){
-      if(!events.length)$('ecoList').innerHTML='<p class="muted">Kalender belum bisa dimuat. Pastikan file api/calendar.js sudah ada di GitHub, lalu muat ulang halaman.</p>';
+      fetched=Date.now()-18e5+12e4; /* coba lagi otomatis ±2 menit */
+      if(!events.length)$('ecoList').innerHTML=x===404
+        ?'<p class="muted">Endpoint /api/calendar tidak ditemukan. Pastikan file bernama api/calendar.js (bukan calender.js) ada di GitHub, lalu deploy ulang.</p>'
+        :'<p class="muted">Sumber kalender sedang bermasalah (kode '+esc(x)+'). Mencoba lagi otomatis dalam beberapa menit.</p>';
     }
   }
   $('ecoCur').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.v;mem.set('eco-cur',cur);render()};
