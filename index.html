@@ -151,7 +151,7 @@ label input,label select,label textarea{font-size:14px;color:var(--fg)}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.1fr);gap:4px}
 .dow{font-size:11px;color:var(--muted);text-align:center}
-.cell{min-height:66px;border-radius:7px;padding:5px 6px;background:var(--sunk);border:1px solid transparent;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;min-width:0;overflow:hidden}
+.cell{height:72px;min-height:0;border-radius:7px;padding:5px 6px;background:var(--sunk);border:1px solid transparent;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;min-width:0;overflow:hidden}
 .cell b{font-size:12px;font-weight:600;white-space:nowrap}
 .cell small{font-size:10px;color:var(--muted);white-space:nowrap}
 .cell.w{background:var(--up-bg)}.cell.l{background:var(--down-bg)}
@@ -187,7 +187,7 @@ td button{padding:2px 8px;font-size:12px}
 #daily tr[data-k]{cursor:pointer}#daily tr[data-k]:hover{background:var(--sunk)}
 input:disabled,select:disabled{opacity:.55}
 @media (max-width:860px){.two,.hero{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:520px){.card{padding:12px}.cal{gap:2px}.cell{padding:3px;min-height:52px}.cell b{font-size:10px}.cell small{display:none}}
+@media (max-width:520px){.card{padding:12px}.cal{gap:2px}.cell{padding:3px;height:52px}.cell b{font-size:10px}.cell small{display:none}}
 /* bagian data: font lama agar angka mudah dibaca, sub judul tetap */
 .data{font-family:'IBM Plex Sans',system-ui,sans-serif}
 .data .kpi b{font-size:17px;font-weight:600;letter-spacing:0}
@@ -255,7 +255,7 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
 .two>.col{min-width:0}
 #ecoList{max-height:min(460px,60vh)}
-@media (min-width:1001px){.cal{--cell:58px}.cell{min-height:58px}}
+@media (min-width:1001px){.cal{--cell:58px}}
 @media (max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
 #formBack{position:fixed;inset:0;z-index:49;background:var(--backdrop)}
 #formCard{display:none}
