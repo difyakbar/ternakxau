@@ -163,8 +163,12 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 .imp3,.imp2,.imp1,.imp0{width:10px;height:10px;border-radius:50%;background:var(--muted)}.imp3{background:var(--down)}.imp2{background:#f5a524}.imp1{background:#e7d66b}
 .ev .t{overflow-wrap:anywhere}.ev .nums{display:flex;gap:16px;text-align:right;font-size:13px;font-weight:500}.ev .nums span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase}.ev .nums div{min-width:56px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;margin-right:5px;width:8px;height:8px}
-.col{display:grid;gap:16px;min-width:0}
-@media (max-width:860px){.col{display:contents}.col>.card:first-child{order:1}#formCard{order:2}#ecoBox{order:3}}
+.col{display:contents}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+@media (max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+#formBack{position:fixed;inset:0;z-index:49;background:rgba(0,0,0,.65)}
+#formCard{display:none}
+#formCard.open{display:block;position:fixed;z-index:50;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto}
 @media (max-width:600px){.ev{grid-template-columns:46px 42px 10px minmax(0,1fr);gap:4px 8px}.ev .nums{grid-column:4;text-align:left}}
 </style>
 </head>
@@ -235,8 +239,9 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
     </section>
     </div>
 
+    <div id="formBack" hidden></div>
     <section class="card" id="formCard">
-      <div class="bar"><h2 id="formTitle">Input jurnal</h2></div>
+      <div class="bar"><h2 id="formTitle">Input jurnal</h2><button type="button" id="formClose" aria-label="Tutup">✕</button></div>
       <form id="form" novalidate>
         <label>Tanggal tutup<input type="date" id="date"></label>
         <label>Jam<input type="time" id="time"></label>
