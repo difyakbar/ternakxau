@@ -469,7 +469,7 @@ function initCloud(){
   };
   $('logout').onclick=()=>sb.auth.signOut();
   $('reload').onclick=refresh;
-  $('addBtn').onclick=()=>{$('formCard').scrollIntoView({behavior:'smooth'});$('lot').focus({preventScroll:true})};
+  $('addBtn').onclick=openForm;
   document.addEventListener('click',e=>{if(!$('account').contains(e.target))$('account').open=false});
   $('migrate').onclick=async()=>{
     $('migrate').disabled=true;
@@ -778,7 +778,12 @@ function resetForm(){
 }
 $('form').addEventListener('input',e=>{if(e.target.id==='time')timeTouched=true;preview()});
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>setDir(b.dataset.d));
-$('cancel').onclick=resetForm;
+$('cancel').onclick=()=>{resetForm();closeForm()};
+function openForm(){$('formCard').classList.add('open');$('formBack').hidden=false;document.body.style.overflow='hidden';$('lot').focus({preventScroll:true})}
+function closeForm(){$('formCard').classList.remove('open');$('formBack').hidden=true;document.body.style.overflow=''}
+function dismissForm(){if(editId)resetForm();closeForm()}
+$('formClose').onclick=$('formBack').onclick=dismissForm;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('formCard').classList.contains('open'))dismissForm()});
 $('form').onsubmit=async e=>{
   e.preventDefault();if(!ready)return;
   const old=editId&&all.find(x=>x.id===editId);
@@ -799,7 +804,7 @@ $('form').onsubmit=async e=>{
     store.set('xau-contract',v.contract);
     await persist(mk(v));
     sel=v.date;month=new Date(parseD(sel).getFullYear(),parseD(sel).getMonth(),1);
-    resetForm();render();
+    resetForm();render();closeForm();
     $('err').textContent='';$('save').textContent='Tersimpan ✓';
     setTimeout(()=>{if(!editId)$('save').textContent='Simpan transaksi'},1500);
   }catch(x){$('err').textContent='Gagal menyimpan. Isian Anda masih ada, coba tekan Simpan lagi.'}
@@ -813,7 +818,7 @@ $('history').onclick=async e=>{
     for(const k of ['date','time','lot','entry','exit','sl','tp','fee','manual','contract','session','mood','setup','note'])
       $(k).value=t[k]==null?'':typeof t[k]==='number'?String(t[k]).replace('.',','):t[k];
     setDir(t.dir);lock(!!t.imp);$('formTitle').textContent=t.imp?'Beri catatan (data broker terkunci)':'Ubah transaksi';$('save').textContent='Simpan perubahan';$('cancel').hidden=false;
-    $('form').scrollIntoView({behavior:'smooth',block:'start'});
+    openForm();
   }else if(delArm!==id){
     delArm=id;renderHistory();setTimeout(()=>{if(delArm===id){delArm=null;renderHistory()}},4000);
   }else{
