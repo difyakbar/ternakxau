@@ -39,31 +39,59 @@ async function fetchTwelveDataWithFallback(keys) {
 }
 
 async function fetchGeminiWithFallback(keys, prompt) {
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+  let lastReason = "";
+
   for (const rawKey of keys) {
     const key = rawKey.trim();
-    const endpoints = key.startsWith("AQ.")
-      ? [
-          `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${key}`,
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`
-        ]
-      : [
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`
-        ];
+    const isAQKey = key.startsWith("AQ.");
 
-    for (const url of endpoints) {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return text;
+    for (const model of models) {
+      // Key berawalan AQ. (Vertex AI Express / AI Studio baru) memakai aiplatform.googleapis.com
+      const targets = isAQKey
+        ? [
+            {
+              url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+              headers: { "Content-Type": "application/json" }
+            },
+            {
+              url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+              headers: { "Content-Type": "application/json", "x-goog-api-key": key }
+            }
+          ]
+        : [
+            {
+              url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+              headers: { "Content-Type": "application/json", "x-goog-api-key": key }
+            }
+          ];
+
+      for (const target of targets) {
+        try {
+          const res = await fetch(target.url, {
+            method: "POST",
+            headers: target.headers,
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: prompt }] }]
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return text;
+          } else {
+            lastReason = data?.error?.message || `HTTP ${res.status}`;
+          }
+        } catch (err) {
+          lastReason = err.message;
+        }
       }
     }
   }
-  throw new Error("Kuota Gemini API sedang penuh atau format key tidak dikenali.");
+
+  throw new Error(
+    `Gemini API gagal (${lastReason || "Tidak ada respons"}). Pastikan API Key sudah aktif dan billing/free-tier tersedia.`
+  );
 }
 
 export default async function handler(req, res) {
@@ -95,7 +123,6 @@ export default async function handler(req, res) {
       status = "bearish";
     }
 
-    // Format 160 candle H1 terakhir untuk grafik Lightweight Charts (WIB)
     const chartCandles = ordered.slice(-160).map(c => {
       const ts = Math.floor(new Date(c.datetime.replace(" ", "T") + "Z").getTime() / 1000) + 7 * 3600;
       return {
