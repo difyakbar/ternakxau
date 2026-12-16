@@ -310,9 +310,12 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
 @media (max-width:420px){:root{--hh:26px}.themeSw{--w:24px}}
 
 
-/* ===== Judul "Jurnal TernakXAU" -> header: dikendalikan langsung oleh posisi scroll (JS) ===== */
-.brand{transition:none;opacity:0;pointer-events:none;transform-origin:left center;will-change:transform,opacity}
-h1 .jw,h1 .tx{will-change:opacity,transform}
+/* ===== Judul "Jurnal TernakXAU" -> header (100% Tajam & Mulus) ===== */
+.brand{position:relative;display:inline-flex;align-items:center;height:var(--hh);font-family:var(--display);font-size:15px!important;font-weight:800!important;letter-spacing:-.025em;line-height:1;white-space:nowrap;opacity:0;pointer-events:none}
+h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
+@media (max-width:600px){
+  .brand{font-size:14px!important;overflow:visible!important;text-overflow:clip!important}
+}
 
 /* ===== Scrollbar ala macOS: tipis, overlay, muncul saat scroll/hover ===== */
 :root{--sb:transparent;--sb-on:color-mix(in srgb,var(--fg) 32%,transparent);--sb-hot:color-mix(in srgb,var(--fg) 55%,transparent)}
@@ -1103,31 +1106,70 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 (()=>{
   /* header sticky: brand TernakXAU muncul saat di-scroll */
   const top=document.querySelector('.top'),brand=top.querySelector('.brand');
-  /* "Jurnal" memudar & "TernakXAU" meluncur ke header, mengikuti posisi scroll (halus, bisa dibalik) */
+  /* "Jurnal" memudar & "TernakXAU" meluncur ke header dengan interpolasi linear presisi & tajam saat kecil */
   const h1=document.querySelector('h1'),tx=h1&&h1.querySelector('.tx'),jw=h1&&h1.querySelector('.jw');
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const RANGE=150,sm=x=>x*x*(3-2*x);
-  let st0=null,tk=0,pv=-1,fs=0;
-  const f=()=>{tk=0;const on=scrollY>60;
-    if(on!==st0){st0=on;top.classList.toggle('stuck',on)}
-    if(!h1||!tx)return;
-    const tr=top.getBoundingClientRect(),a=tx.getBoundingClientRect();
-    const bl=tr.left+brand.offsetLeft,bc=tr.top+brand.offsetTop+brand.offsetHeight/2;
-    let p=Math.max(0,Math.min(1,1-(a.top+a.height/2-bc)/RANGE));
-    if(still)p=p>.5?1:0;
-    const e=sm(p);
-    if(!fs)fs=parseFloat(getComputedStyle(tx).fontSize)/parseFloat(getComputedStyle(brand).fontSize);
-    if(p<=0){if(pv!==0){brand.style.opacity=0;brand.style.transform='';tx.style.opacity=1;jw.style.opacity=1;jw.style.transform='';brand.setAttribute('aria-hidden','true');pv=0}return}
-    pv=p;
-    const dx=(a.left-bl)*(1-e),dy=(a.top+a.height/2-bc)*(1-e),sc=1+(fs-1)*(1-e);
-    brand.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`;
-    const sw=Math.min(1,p*6);            /* tukar tx <-> brand di awal gerak */
-    brand.style.opacity=sw;tx.style.opacity=1-sw;
-    jw.style.opacity=Math.max(0,1-p*1.5);jw.style.transform=`translateY(${-14*e}px)`;
-    brand.setAttribute('aria-hidden',p<.5);
+  let st0=null,tk=0,m=null;
+  const measure=()=>{
+    if(!h1||!tx||!brand)return;
+    const prevTx=tx.style.transform;
+    tx.style.transform='none';
+    const y=window.scrollY||document.documentElement.scrollTop;
+    const topR=top.getBoundingClientRect(),brandR=brand.getBoundingClientRect(),txR=tx.getBoundingClientRect();
+    const brandFs=parseFloat(getComputedStyle(brand).fontSize),txFs=parseFloat(getComputedStyle(tx).fontSize);
+    const startDocTop=txR.top+y,startLeft=txR.left,startH=txR.height;
+    const targetTop=brandR.top-topR.top,targetLeft=brandR.left,targetH=brandR.height;
+    const startCenterDocY=startDocTop+startH/2,targetCenterViewY=targetTop+targetH/2;
+    const dist=Math.max(80,startCenterDocY-targetCenterViewY);
+    m={startLeft,startH,targetLeft,targetCenterViewY,startCenterDocY,dist,ratio:brandFs/txFs};
+    tx.style.transform=prevTx;
   };
-  addEventListener('resize',()=>{fs=0;pv=-1;tk||(tk=requestAnimationFrame(f))});
-  addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});f();
+  const f=()=>{
+    tk=0;
+    const y=window.scrollY||document.documentElement.scrollTop;
+    const on=y>32;
+    if(on!==st0){st0=on;top.classList.toggle('stuck',on)}
+    if(!m)measure();
+    if(!m)return;
+    let p=Math.max(0,Math.min(1,y/m.dist));
+    if(still)p=p>.5?1:0;
+    if(jw){
+      const jp=Math.min(1,p/0.55);
+      const easeOpacity=jp*jp*(3-2*jp);
+      jw.style.opacity=(1-easeOpacity).toFixed(3);
+      jw.style.transform=jp>0?`translate3d(0,${(-18*jp).toFixed(1)}px,0)`:'';
+    }
+    if(p<=0){
+      tx.style.willChange='auto';tx.style.transform='';tx.style.opacity='1';
+      brand.style.opacity='0';brand.setAttribute('aria-hidden','true');
+      return;
+    }
+    if(p>=1){
+      tx.style.willChange='auto';tx.style.opacity='0';tx.style.transform='';
+      brand.style.opacity='1';brand.setAttribute('aria-hidden','false');
+      return;
+    }
+    tx.style.willChange='transform,opacity';
+    const scale=1-(1-m.ratio)*p;
+    const naturalCenterY=m.startCenterDocY-y;
+    const desiredCenterY=m.startCenterDocY*(1-p)+m.targetCenterViewY*p;
+    const dx=(m.targetLeft-m.startLeft)*p;
+    const dy=desiredCenterY-naturalCenterY;
+    tx.style.transform=`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
+    if(p>0.8){
+      const fade=(p-0.8)/0.2;
+      tx.style.opacity=(1-fade).toFixed(3);
+      brand.style.opacity=fade.toFixed(3);
+    }else{
+      tx.style.opacity='1';
+      brand.style.opacity='0';
+    }
+    brand.setAttribute('aria-hidden',p<0.9?'true':'false');
+  };
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();f()});
+  addEventListener('resize',()=>{m=null;tk||(tk=requestAnimationFrame(f))},{passive:true});
+  addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});
+  measure();f();
   /* teks status penuh tersedia lewat tooltip */
   {const st=document.getElementById('status');if(st)new MutationObserver(()=>{st.title=st.textContent}).observe(st,{childList:true,characterData:true,subtree:true})}
   /* scrollbar muncul saat scroll, hilang otomatis */
