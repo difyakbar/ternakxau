@@ -310,21 +310,14 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
 @media (max-width:420px){:root{--hh:26px}.themeSw{--w:24px}}
 
 
-/* ===== Brand interaktif: hover/tap -> animasi, klik -> header mengecil ke pojok ===== */
-.brand{padding:0;border:1px solid transparent;border-radius:999px;-webkit-tap-highlight-color:transparent;user-select:none;
-  background-image:linear-gradient(var(--gold),var(--gold));background-repeat:no-repeat;background-position:0 calc(100% - 3px);background-size:0 2px;
-  transition:opacity .2s,transform .3s cubic-bezier(.3,.7,.2,1),padding .3s,background-color .3s,background-size .35s,box-shadow .3s,border-color .3s}
-.top.stuck .brand{pointer-events:auto;cursor:pointer}
-.top.stuck .brand:active{transform:scale(.94)}
-.top.stuck .brand:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@media (hover:hover){.top.stuck .brand:hover{transform:translateY(-1px) scale(1.05);background-size:100% 2px}}
-.top .acct{transform-origin:left center;transition:opacity .22s,transform .38s cubic-bezier(.5,0,.2,1)}
-.top.mini{pointer-events:none}
-.top.mini::before{opacity:0!important}
-.top.mini .acct{opacity:0;pointer-events:none;transform:translateX(calc(-100vw + 100% + 110px)) scale(.12)}
-.top.mini .brand{pointer-events:auto;padding:0 12px;background-color:var(--bg);border-color:var(--line);box-shadow:0 4px 14px var(--shadow)}
-:root[data-theme="funky"] .top.mini .brand{border:2px solid var(--fg)}
-@media (prefers-reduced-motion:reduce){.brand,.top .acct{transition:none!important}}
+/* ===== Judul "Jurnal TernakXAU": saat menyentuh atas layar, "Jurnal" memudar & "TernakXAU" pindah ke header ===== */
+.brand{transform:none;transition:none;opacity:0;pointer-events:none;transform-origin:left center;will-change:transform}
+.top.docked .brand{opacity:1}
+.top.stuck:not(.docked) .brand{opacity:0}
+h1 .jw{transition:opacity .28s ease,transform .35s cubic-bezier(.3,.7,.2,1)}
+h1.docked .jw{opacity:0;transform:translateY(-10px)}
+h1.docked .tx{opacity:0}
+@media (prefers-reduced-motion:reduce){h1 .jw{transition:none}}
 
 /* ===== Scrollbar ala macOS: tipis, overlay, muncul saat scroll/hover ===== */
 :root{--sb:transparent;--sb-on:color-mix(in srgb,var(--fg) 32%,transparent);--sb-hot:color-mix(in srgb,var(--fg) 55%,transparent)}
@@ -351,7 +344,7 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
       <input type="file" id="file" accept=".xlsx" hidden>
     </div><button id="migrate" hidden>Unggah data browser ini ke cloud</button><button id="logout">Keluar</button></div></details><button id="showLogin" hidden>Masuk</button></div></div>
   <header class="hero">
-    <div><h1>Jurnal <span>TernakXAU</span></h1><p class="tag">Catatan <em>Trading</em> Emas</p></div>
+    <div><h1><span class="jw">Jurnal</span> <span class="tx">TernakXAU</span></h1><p class="tag">Catatan <em>Trading</em> Emas</p></div>
     <div>
       <figure class="quote"><blockquote class="lead">“The big money is made by the sitting and the waiting, not the thinking.”</blockquote><figcaption>— Jesse Livermore</figcaption></figure>
       <dl><dt>Periode</dt><dd id="heroRange">–</dd><dt>Transaksi</dt><dd id="heroN">–</dd><dt>Net P/L</dt><dd id="heroNet">–</dd></dl>
@@ -1115,23 +1108,30 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 (()=>{
   /* header sticky: brand TernakXAU muncul saat di-scroll */
   const top=document.querySelector('.top'),brand=top.querySelector('.brand');
-  brand.setAttribute('role','button');brand.setAttribute('aria-expanded','true');
-  /* scroll ke bawah: header otomatis mengecil jadi pil di pojok kiri; sentuh/hover TernakXAU: header terbuka */
-  let openY=0,lockT=0,leaveT=0;
-  const mini=v=>{if(v===top.classList.contains('mini'))return;top.classList.toggle('mini',v);brand.setAttribute('aria-expanded',!v);brand.title=v?'Buka header':'Kecilkan header';
-    if(v){lockT=Date.now();const d=top.querySelector('details[open]');d&&d.removeAttribute('open')}else openY=scrollY};
-  let st0=null,tk=0;const f=()=>{tk=0;const on=scrollY>60;
-    if(on&&!top.classList.contains('mini')&&st0===true&&Math.abs(scrollY-openY)>40)mini(true);
-    if(on===st0)return;st0=on;top.classList.toggle('stuck',on);brand.setAttribute('aria-hidden',!on);brand.tabIndex=on?0:-1;
-    if(on)mini(true);else mini(false)};
-  let lastPT='';brand.addEventListener('pointerdown',e=>{lastPT=e.pointerType},{passive:true});
-  brand.addEventListener('click',e=>{if(e.detail&&lastPT==='mouse')return;if(top.classList.contains('stuck'))mini(!top.classList.contains('mini'))});
-  brand.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();brand.click()}});
-  brand.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&top.classList.contains('stuck')&&Date.now()-lockT>450){clearTimeout(leaveT);mini(false)}});
-  top.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&top.classList.contains('stuck')){clearTimeout(leaveT);leaveT=setTimeout(()=>{if(top.classList.contains('stuck'))mini(true)},350)}});
-  top.addEventListener('pointerenter',()=>clearTimeout(leaveT));
-  document.addEventListener('pointerdown',e=>{if(top.classList.contains('stuck')&&!top.contains(e.target))mini(true)},{passive:true});
-  addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});f();
+  /* "Jurnal" memudar, "TernakXAU" terbang ke header saat judul menyentuh atas layar */
+  const h1=document.querySelector('h1'),tx=h1&&h1.querySelector('.tx');
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let docked=false,anim=null;
+  const fly=(rev)=>{
+    if(!tx||still)return;
+    const a=tx.getBoundingClientRect(),b=brand.getBoundingClientRect();
+    const k=parseFloat(getComputedStyle(tx).fontSize)/parseFloat(getComputedStyle(brand).fontSize);
+    const from=`translate(${a.left-b.left}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${k})`;
+    anim&&anim.cancel();
+    anim=brand.animate(rev?[{transform:'none',opacity:1},{transform:from,opacity:1}]:[{transform:from,opacity:1},{transform:'none',opacity:1}],{duration:rev?320:420,easing:'cubic-bezier(.3,.7,.2,1)',fill:'both'});
+    anim.onfinish=()=>{anim&&anim.cancel();anim=null};
+  };
+  const dock=(v,animate)=>{
+    if(v===docked)return;docked=v;
+    if(v){animate&&fly(false);h1&&h1.classList.add('docked');top.classList.add('docked');brand.setAttribute('aria-hidden','false')}
+    else{animate&&fly(true);h1&&h1.classList.remove('docked');top.classList.remove('docked');brand.setAttribute('aria-hidden','true')}
+  };
+  let st0=null,tk=0;const f=(first)=>{tk=0;const on=scrollY>60;
+    if(on!==st0){st0=on;top.classList.toggle('stuck',on)}
+    if(h1){const hb=top.getBoundingClientRect().bottom,t=h1.getBoundingClientRect().top;
+      if(!docked&&t<=hb)dock(true,first!==true);else if(docked&&t>hb+14)dock(false,first!==true)}
+  };
+  addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});f(true);
   /* teks status penuh tersedia lewat tooltip */
   {const st=document.getElementById('status');if(st)new MutationObserver(()=>{st.title=st.textContent}).observe(st,{childList:true,characterData:true,subtree:true})}
   /* scrollbar muncul saat scroll, hilang otomatis */
