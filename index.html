@@ -262,6 +262,57 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 #formCard.open{display:block;position:fixed;z-index:50;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto}
 @media (max-width:600px){.ev{grid-template-columns:46px 42px 10px minmax(0,1fr);gap:4px 8px}.ev .nums{grid-column:4;text-align:left}}
 </style>
+<style>
+/* ===== Header ramping (HP & PC) ===== */
+:root{--hh:26px}
+.top{padding-block:3px!important;gap:8px!important;flex-wrap:nowrap!important}
+.acct{gap:6px!important;flex-wrap:nowrap!important}
+.themeSw{--w:24px;height:var(--hh)}
+.themeSw::before{top:2px;left:2px;width:var(--w);height:calc(var(--hh) - 6px)}
+.themeSw button{height:calc(var(--hh) - 6px)}
+.themeSw svg{width:13px;height:13px}
+.ib{width:var(--hh)!important;height:var(--hh)!important}
+.ib svg{width:14px;height:14px}
+.profile{margin-left:2px!important}
+.profile summary{gap:6px!important}
+.profile summary>svg{width:14px;height:14px}
+.ava{width:var(--hh)!important;height:var(--hh)!important}
+.ava svg{width:14px;height:14px}
+.pname{line-height:1.1!important}
+.pname b{font-size:12px!important}
+.pname small{font-size:9.5px!important}
+.menu{top:calc(100% + 6px)!important}
+/* status ringkas: satu baris, tidak kapital, tidak rapat */
+.acct #status{text-transform:none;letter-spacing:.01em;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;line-height:1.4}
+.acct #status:empty{display:none}
+/* TernakXAU: tinggi sama dengan toggle kanan */
+.brand{font-size:15px!important;line-height:var(--hh);height:var(--hh);display:inline-flex;align-items:center;white-space:nowrap}
+@media (max-width:600px){
+  .top{gap:10px!important}
+  .acct{gap:10px!important;margin-left:auto}
+  /* status: tidak lagi memenuhi baris header, tampil sebagai pil kecil di bawahnya */
+  .acct #status{position:absolute;top:calc(100% + 4px);right:0;max-width:calc(100vw - 24px);background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:2px 10px;box-shadow:0 4px 12px var(--shadow)}
+  .profile{margin-left:0!important}
+  .profile summary>svg:last-child{display:none}
+  .pname{display:none}
+  .brand{font-size:14px!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:420px){:root{--hh:26px}.themeSw{--w:24px}}
+
+/* ===== Scrollbar ala macOS: tipis, overlay, muncul saat scroll/hover ===== */
+:root{--sb:transparent;--sb-on:color-mix(in srgb,var(--fg) 32%,transparent);--sb-hot:color-mix(in srgb,var(--fg) 55%,transparent)}
+:root:is(.scrolling,:hover),:where(*):hover{--sb:var(--sb-on)}
+:root[data-theme="funky"]{--sb-on:color-mix(in srgb,var(--gold) 70%,transparent);--sb-hot:var(--gold)}
+@supports selector(::-webkit-scrollbar){
+  ::-webkit-scrollbar{width:11px;height:11px;background:transparent}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background-color:var(--sb);border-radius:999px;border:3px solid transparent;background-clip:padding-box;min-height:36px;transition:background-color .25s}
+  ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:var(--sb-hot)}
+}
+@supports not selector(::-webkit-scrollbar){
+  :where(*){scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1039,6 +1090,10 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   const top=document.querySelector('.top'),brand=top.querySelector('.brand');
   const f=()=>{const on=scrollY>60;top.classList.toggle('stuck',on);brand.setAttribute('aria-hidden',!on)};
   addEventListener('scroll',f,{passive:true});f();
+  /* teks status penuh tersedia lewat tooltip */
+  {const st=document.getElementById('status');if(st)new MutationObserver(()=>{st.title=st.textContent}).observe(st,{childList:true,characterData:true,subtree:true})}
+  /* scrollbar muncul saat scroll, hilang otomatis */
+  {let tm;const R=document.documentElement;addEventListener('scroll',()=>{R.classList.add('scrolling');clearTimeout(tm);tm=setTimeout(()=>R.classList.remove('scrolling'),900)},{passive:true,capture:true})}
 
   /* date picker kustom (mengikuti tema) untuk semua input tanggal */
   const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
