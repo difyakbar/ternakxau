@@ -1312,6 +1312,8 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 
   const cssVar=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const chart=LightweightCharts.createChart(box,{
+    width:Math.max(300,box.parentElement?.parentElement?.clientWidth-24||600),
+    height:window.innerWidth<=700?240:290,
     layout:{background:{type:'solid',color:'transparent'},textColor:cssVar('--muted')||'#8d8999',fontFamily:"'IBM Plex Sans',system-ui,sans-serif"},
     grid:{vertLines:{color:cssVar('--line')||'#272533'},horzLines:{color:cssVar('--line')||'#272533'}},
     crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
@@ -1340,7 +1342,17 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   }
 
   new MutationObserver(syncChartTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  addEventListener('resize',()=>{if(!$('xauChartWrap').hidden&&box.clientWidth>0)chart.applyOptions({width:box.clientWidth})},{passive:true});
+  addEventListener('resize',resizeChart,{passive:true});
+
+  const resizeChart=()=>{
+    if($('xauChartWrap').hidden)return;
+    const w=box.clientWidth||box.parentElement.clientWidth;
+    const h=window.innerWidth<=700?240:290;
+    if(w>0){
+      chart.resize(w,h);
+      chart.timeScale().fitContent();
+    }
+  };
 
   $('xauToggleChartBtn').onclick=()=>{
     const wrap=$('xauChartWrap'),btn=$('xauToggleChartBtn');
@@ -1349,10 +1361,8 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     btn.setAttribute('aria-expanded',String(willShow));
     btn.textContent=willShow?'▲ Sembunyikan Chart':'▼ Tampilkan Chart H1';
     if(willShow){
-      requestAnimationFrame(()=>{
-        if(box.clientWidth>0)chart.applyOptions({width:box.clientWidth});
-        chart.timeScale().fitContent();
-      });
+      resizeChart();
+      requestAnimationFrame(resizeChart);
     }
   };
 
