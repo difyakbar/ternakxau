@@ -352,6 +352,12 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
 .xau-ai-bar h3{font-size:13.5px;display:flex;align-items:center;gap:6px}
 .xau-ai-text{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:13.5px;line-height:1.65;color:var(--fg);white-space:pre-line}
 :root[data-theme="funky"] .xau-chart-box,:root[data-theme="funky"] .xau-ai-panel{border-radius:12px}
+#xauTV{height:480px;border-radius:8px;overflow:hidden}
+.xau-src{display:inline-flex;gap:4px}
+.xau-src-btn{padding:3px 10px;font-size:11.5px}
+.xau-src-btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);font-weight:600}
+#xauAiProvider{padding:5px 8px;font-size:12px}
+@media (max-width:700px){#xauTV{height:350px}}
 @media (max-width:700px){.xau-ind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#xauChart{height:350px}}
 </style>
 </head>
@@ -413,9 +419,10 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
       <div class="xau-chart-meta" style="margin-bottom:0">
         <div class="row" style="gap:8px;align-items:center">
           <button type="button" id="xauToggleChartBtn" aria-expanded="false" style="padding:3px 10px;font-size:11.5px">▼ Tampilkan Chart H1</button>
-          <span id="xauStreamDot" class="up">● Live Tick</span>
+          <span id="xauStreamDot" class="muted">● Data H1</span>
+          <span class="xau-src" role="group" aria-label="Sumber chart"><button type="button" id="xauSrcCustom" class="xau-src-btn" aria-pressed="true">Chart Custom</button><button type="button" id="xauSrcTV" class="xau-src-btn" aria-pressed="false">TradingView</button></span>
         </div>
-        <div class="row" style="gap:10px;align-items:center;font-size:11px">
+        <div class="row" id="xauLegend" style="gap:10px;align-items:center;font-size:11px">
           <span style="color:#f59e0b;font-weight:600">— EMA 50</span>
           <span style="color:#38bdf8;font-weight:600">— EMA 200</span>
           <span class="muted" id="xauBarCount">Candlestick H1</span>
@@ -423,6 +430,7 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
       </div>
       <div id="xauChartWrap" hidden style="margin-top:8px">
         <div id="xauChart"></div>
+        <div id="xauTV" hidden></div>
       </div>
     </div>
 
@@ -437,6 +445,7 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
       <div class="xau-ai-bar">
         <h3>✦ Analisa Market AI <span class="muted small" style="font-weight:400">(Timeframe H1 · ~3 Bulan)</span></h3>
         <div class="row">
+          <select id="xauAiProvider" aria-label="Pilih AI"><option value="gemini" data-l="Gemini">Gemini</option><option value="claude" data-l="Claude">Claude</option><option value="deepseek" data-l="DeepSeek">DeepSeek</option><option value="all" data-l="Semua (bandingkan)">Semua (bandingkan)</option></select>
           <button type="button" id="xauRefreshBtn">↻ Sync H1</button>
           <button type="button" class="primary" id="xauAiBtn">Analisa AI</button>
         </div>
@@ -1354,9 +1363,9 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     crosshairMarkerVisible:false
   });
 
-  let totalBars=0;
+  let totalBars=0,src=(()=>{try{return localStorage.getItem('xau-chart-src')==='tv'?'tv':'custom'}catch(e){return 'custom'}})();
   const resizeChart=()=>{
-    if($('xauChartWrap').hidden)return;
+    if(src==='tv'||$('xauChartWrap').hidden)return;
     const w=box.clientWidth||box.parentElement.clientWidth;
     const h=window.innerWidth<=700?350:480;
     if(w>0){
@@ -1387,8 +1396,8 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     btn.setAttribute('aria-expanded',String(willShow));
     btn.textContent=willShow?'▲ Sembunyikan Chart':'▼ Tampilkan Chart H1';
     if(willShow){
-      resizeChart();
-      requestAnimationFrame(resizeChart);
+      if(src==='tv'){if(!tvBox.firstChild)tvMount()}
+      else{resizeChart();requestAnimationFrame(resizeChart)}
     }
   };
 
@@ -1401,22 +1410,60 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   }
 
   function startPulse(){
-    if(tickTimer)clearInterval(tickTimer);
-    $('xauStreamDot').textContent='● Live XAU/USD (H1)';
-    $('xauStreamDot').className='up';
-    tickTimer=setInterval(()=>{
-      if(!activeCandle)return;
-      const delta=(Math.random()-0.5)*0.35;
-      const nextClose=+(activeCandle.close+delta).toFixed(2);
-      activeCandle={
-        ...activeCandle,
-        high:Math.max(activeCandle.high,nextClose),
-        low:Math.min(activeCandle.low,nextClose),
-        close:nextClose
-      };
-      series.update(activeCandle);
-      paintPrice(nextClose);
-    },1800);
+    /* Tidak ada tick palsu: harga = close candle H1 terakhir dari Twelve Data, di-refresh tiap 5 menit. */
+    $('xauStreamDot').textContent='● Twelve Data · H1 (refresh 5 mnt)';
+    $('xauStreamDot').className='muted';
+  }
+
+  /* ===== Sumber chart: Custom (Lightweight Charts) atau TradingView ===== */
+  const tvBox=$('xauTV'),cBox=$('xauChart'),legend=$('xauLegend');
+  let tvTimer=null;
+  function tvMount(){
+    tvBox.innerHTML='';
+    const dark=document.documentElement.getAttribute('data-theme')==='dark';
+    const wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.cssText='height:100%;width:100%';
+    const inner=document.createElement('div');inner.className='tradingview-widget-container__widget';inner.style.cssText='height:100%;width:100%';
+    const sc=document.createElement('script');
+    sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
+    sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:'60',timezone:'Asia/Jakarta',theme:dark?'dark':'light',style:'1',locale:'id',backgroundColor:cssVar('--sunk'),gridColor:cssVar('--line'),allow_symbol_change:true,withdateranges:true,calendar:false,support_host:'https://www.tradingview.com'});
+    wrap.append(inner,sc);tvBox.append(wrap);
+  }
+  function setSrc(v,save){
+    src=v;
+    $('xauSrcCustom').setAttribute('aria-pressed',String(v==='custom'));
+    $('xauSrcTV').setAttribute('aria-pressed',String(v==='tv'));
+    cBox.hidden=v==='tv';tvBox.hidden=v!=='tv';
+    if(legend)legend.style.visibility=v==='tv'?'hidden':'visible';
+    if(save){try{localStorage.setItem('xau-chart-src',v)}catch(e){}}
+    if(!$('xauChartWrap').hidden){
+      if(v==='tv')tvMount();
+      else{tvBox.innerHTML='';resizeChart();requestAnimationFrame(resizeChart)}
+    }
+  }
+  $('xauSrcCustom').onclick=()=>setSrc('custom',true);
+  $('xauSrcTV').onclick=()=>setSrc('tv',true);
+  new MutationObserver(()=>{if(src==='tv'&&!$('xauChartWrap').hidden){clearTimeout(tvTimer);tvTimer=setTimeout(tvMount,150)}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  setSrc(src,false);
+
+  /* ===== Pilihan AI ===== */
+  const provSel=$('xauAiProvider');
+  try{const v=localStorage.getItem('xau-ai');if(v&&[...provSel.options].some(o=>o.value===v))provSel.value=v}catch(e){}
+  provSel.onchange=()=>{try{localStorage.setItem('xau-ai',provSel.value)}catch(e){}};
+  function syncProviders(list){
+    if(!Array.isArray(list))return;
+    const ok=new Set(list.map(p=>p.id));
+    [...provSel.options].forEach(o=>{
+      if(o.value==='all'){o.disabled=ok.size<2;return}
+      o.disabled=!ok.has(o.value);
+      o.textContent=o.dataset.l+(o.disabled?' (belum ada key)':'');
+    });
+    if(provSel.selectedOptions[0]&&provSel.selectedOptions[0].disabled){const f=[...provSel.options].find(o=>!o.disabled);if(f)provSel.value=f.value}
+  }
+  function renderAI(j){
+    if(Array.isArray(j.aiResults)&&j.aiResults.length){
+      return j.aiResults.map(r=>'✦ '+r.label+'\n'+(r.text?r.text.trim():'Gagal: '+r.error)).join('\n\n────────────\n\n');
+    }
+    return j.aiAnalysis||'';
   }
 
   async function loadH1(withAI=false){
@@ -1424,7 +1471,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     syncBtn.disabled=true;
     if(withAI){aiBtn.disabled=true;out.textContent='AI sedang menganalisa struktur market XAUUSD H1…'}
     try{
-      const r=await fetch('/api/analyze?withAI='+withAI);
+      const r=await fetch('/api/analyze?withAI='+withAI+'&provider='+encodeURIComponent(provSel.value));
       const j=await r.json();
       if(!r.ok||j.error)throw new Error(j.error||'Gagal memuat analisa H1');
 
@@ -1449,10 +1496,11 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
       $('xauTrendText').className=j.ema50>j.ema200?'up':'down';
       $('xauSyncInfo').textContent='Sync H1: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' WIB';
 
+      syncProviders(j.availableProviders);
       badge.className='xau-badge '+j.status;
       badge.textContent=(j.status==='bullish'?'▲ ':j.status==='bearish'?'▼ ':'◆ ')+j.bias;
 
-      if(withAI&&j.aiAnalysis)out.textContent=j.aiAnalysis;
+      if(withAI)out.textContent=renderAI(j)||'AI tidak mengembalikan jawaban.';
     }catch(e){
       $('xauSyncInfo').textContent='Gagal memuat data H1';
       $('xauStreamDot').textContent='● Offline';
