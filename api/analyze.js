@@ -61,9 +61,9 @@ async function fetchGeminiWithFallback(keys, prompt) {
   const fallbackModels = [
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
-    "gemini-2.5-pro",
     "gemini-2.0-flash",
-    "gemini-2.0-flash-lite"
+    "gemini-2.0-flash-lite",
+    "gemini-2.5-pro"
   ];
   let lastReason = "";
 
@@ -106,23 +106,47 @@ async function fetchGeminiWithFallback(keys, prompt) {
           ? { "Content-Type": "application/json" }
           : { "Content-Type": "application/json", "x-goog-api-key": key };
 
-        try {
-          const res = await fetch(url, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: prompt }] }]
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok) {
-            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return text;
-          } else {
-            lastReason = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
+        // Percobaan 1 dengan thinkingBudget: 0 (cepat & token tidak habis untuk thinking),
+        // Percobaan 2 tanpa thinkingConfig jika model lama menolak field tersebut.
+        for (const disableThinking of [true, false]) {
+          const generationConfig = {
+            maxOutputTokens: 2048,
+            temperature: 0.4
+          };
+          if (disableThinking) {
+            generationConfig.thinkingConfig = { thinkingBudget: 0 };
           }
-        } catch (err) {
-          lastReason = `[${model}] ${err.message}`;
+
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig
+              }),
+              signal: AbortSignal.timeout(25000)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              const parts = data?.candidates?.[0]?.content?.parts || [];
+              const text = parts
+                .filter(p => !p.thought && typeof p.text === "string")
+                .map(p => p.text)
+                .join("")
+                .trim();
+              if (text) return text;
+              lastReason = `[${model}] respons kosong`;
+              break;
+            } else {
+              const msg = data?.error?.message || `HTTP ${res.status}`;
+              lastReason = `[${model}] ${msg}`;
+              if (!disableThinking || !/thinking/i.test(msg)) break;
+            }
+          } catch (err) {
+            lastReason = `[${model}] ${err.message}`;
+            break;
+          }
         }
       }
     }
@@ -155,7 +179,7 @@ async function fetchClaudeWithFallback(keys, prompt) {
           },
           body: JSON.stringify({
             model,
-            max_tokens: 1200,
+            max_tokens: 1500,
             messages: [{ role: "user", content: prompt }]
           }),
           signal: AbortSignal.timeout(25000)
@@ -188,12 +212,11 @@ async function fetchDeepSeekWithFallback(keys, prompt) {
 
   for (const key of keys) {
     for (const model of models) {
-      // percobaan 1: mode non-thinking (lebih cepat); percobaan 2: tanpa parameter thinking
       for (const nonThinking of [true, false]) {
         try {
           const body = {
             model,
-            max_tokens: 1200,
+            max_tokens: 1500,
             messages: [{ role: "user", content: prompt }]
           };
           if (nonThinking) body.thinking = { type: "disabled" };
@@ -226,144 +249,9 @@ async function fetchDeepSeekWithFallback(keys, prompt) {
 }
 
 const AI_PROVIDERS = {
-  gemini:   { label: "Gemini",   env: "GEMINI_API_KEYS",   run: fetchGeminiWithFallback },
+  gemini:   { label: "Gemini",   env: "GEMINI_API_KEYS",    run: fetchGeminiWithFallback },
   claude:   { label: "Claude",   env: "ANTHROPIC_API_KEYS", run: fetchClaudeWithFallback },
-  deepseek: { label: "DeepSeek", env: "DEEPSEEK_API_KEYS", run: fetchDeepSeekWithFallback }
+  deepseek: { label: "DeepSeek", env: "DEEPSEEK_API_KEYS",  run: fetchDeepSeekWithFallback }
 };
 
-export const config = { maxDuration: 30 };
-
-export default async function handler(req, res) {
-  const twelveKeys = keysOf("TWELVE_DATA_KEYS");
-  if (!twelveKeys.length) {
-    return res.status(500).json({ error: "TWELVE_DATA_KEYS belum diisi di Environment Variables Vercel." });
-  }
-
-  const available = Object.keys(AI_PROVIDERS).filter(id => keysOf(AI_PROVIDERS[id].env).length);
-  const withAI = req.query.withAI === "true";
-  const requested = String(req.query.provider || "gemini").toLowerCase();
-
-  if (withAI) {
-    if (!available.length) {
-      return res.status(500).json({ error: "Belum ada API Key AI (GEMINI_API_KEYS / ANTHROPIC_API_KEYS / DEEPSEEK_API_KEYS)." });
-    }
-    if (requested !== "all" && !AI_PROVIDERS[requested]) {
-      return res.status(400).json({ error: `Provider "${requested}" tidak dikenal.` });
-    }
-    if (requested !== "all" && !available.includes(requested)) {
-      return res.status(400).json({ error: `${AI_PROVIDERS[requested].label} belum aktif: isi ${AI_PROVIDERS[requested].env} di Environment Variables Vercel.` });
-    }
-  }
-
-  try {
-    const rawCandles = await fetchTwelveDataWithFallback(twelveKeys);
-    const ordered = rawCandles.slice().reverse();
-    const closes = ordered.map(c => parseFloat(c.close));
-
-    const ema50Series = calculateEMASeries(closes, 50);
-    const ema200Series = calculateEMASeries(closes, 200);
-
-    const price  = closes[closes.length - 1];
-    const ema50  = ema50Series[ema50Series.length - 1];
-    const ema200 = ema200Series[ema200Series.length - 1];
-    const rsi14  = calculateRSI(closes, 14);
-
-    // Macro swing ranges (~30 days = 500 H1 bars, ~90 days = 1500 H1 bars)
-    const slice30d = ordered.slice(-500);
-    const high30d = Math.max(...slice30d.map(c => parseFloat(c.high)));
-    const low30d  = Math.min(...slice30d.map(c => parseFloat(c.low)));
-
-    const high90d = Math.max(...ordered.map(c => parseFloat(c.high)));
-    const low90d  = Math.min(...ordered.map(c => parseFloat(c.low)));
-
-    let bias = "NETRAL / SIDEWAYS";
-    let status = "neutral";
-
-    if (price > ema50 && ema50 > ema200 && rsi14 > 52) {
-      bias = "POTENSIAL BULLISH";
-      status = "bullish";
-    } else if (price < ema50 && ema50 < ema200 && rsi14 < 48) {
-      bias = "POTENSIAL BEARISH";
-      status = "bearish";
-    }
-
-    const chartCandles = [];
-    const ema50Line = [];
-    const ema200Line = [];
-
-    for (let i = 0; i < ordered.length; i++) {
-      const c = ordered[i];
-      const ts = Math.floor(new Date(c.datetime.replace(" ", "T") + "Z").getTime() / 1000) + 7 * 3600;
-      chartCandles.push({
-        time: ts,
-        open: parseFloat(c.open),
-        high: parseFloat(c.high),
-        low: parseFloat(c.low),
-        close: parseFloat(c.close)
-      });
-      if (ema50Series[i] !== null) {
-        ema50Line.push({ time: ts, value: +ema50Series[i].toFixed(2) });
-      }
-      if (ema200Series[i] !== null) {
-        ema200Line.push({ time: ts, value: +ema200Series[i].toFixed(2) });
-      }
-    }
-
-    let aiAnalysis = null;
-    let aiResults = null;
-    if (withAI) {
-      const prompt = `
-        Bertindaklah sebagai analis teknikal XAUUSD profesional (Smart Money & Price Action).
-        Analisa struktur market XAUUSD pada timeframe H1 berdasarkan ${ordered.length} candle historis (~3 bulan):
-        - Bias Sistem: ${bias}
-        - Harga Penutupan H1 Saat Ini: $${price.toFixed(2)}
-        - EMA 50 (H1): $${ema50.toFixed(2)}
-        - EMA 200 (H1): $${ema200.toFixed(2)}
-        - RSI (14): ${rsi14.toFixed(2)}
-        - Swing High / Low 30 Hari: $${high30d.toFixed(2)} / $${low30d.toFixed(2)}
-        - Swing High / Low 90 Hari (~3 Bulan): $${high90d.toFixed(2)} / $${low90d.toFixed(2)}
-
-        Berikan analisa ringkas dalam bahasa Indonesia (maksimal 4 poin singkat & padat):
-        1. Struktur Market Macro & H1 (posisi harga terhadap range 30-90 hari & EMA 200)
-        2. Momentum & Kondisi RSI
-        3. Skenario Utama (Continuation / Pullback ke area liquidity atau EMA)
-        4. Batas Invalidasi & Area Likuiditas Kunci
-      `;
-      const targets = requested === "all" ? available : [requested];
-      const settled = await Promise.allSettled(
-        targets.map(id => AI_PROVIDERS[id].run(keysOf(AI_PROVIDERS[id].env), prompt))
-      );
-      aiResults = settled.map((r, i) => ({
-        provider: targets[i],
-        label: AI_PROVIDERS[targets[i]].label,
-        ...(r.status === "fulfilled" ? { text: r.value } : { error: r.reason?.message || "Gagal" })
-      }));
-      if (targets.length === 1 && aiResults[0].error) throw new Error(aiResults[0].error);
-      aiAnalysis = aiResults.find(r => r.text)?.text || null;
-    }
-
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=60");
-
-    return res.status(200).json({
-      price,
-      ema50,
-      ema200,
-      rsi14,
-      bias,
-      status,
-      totalBars: chartCandles.length,
-      high30d,
-      low30d,
-      high90d,
-      low90d,
-      candles: chartCandles,
-      ema50Line,
-      ema200Line,
-      aiAnalysis,
-      aiResults,
-      availableProviders: available.map(id => ({ id, label: AI_PROVIDERS[id].label }))
-    });
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-}
+export const config = {
