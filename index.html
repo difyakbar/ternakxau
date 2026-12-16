@@ -19,6 +19,7 @@
   --bg:#07060d;--surface:#0f0e17;--sunk:#171621;--fg:#efebe4;--muted:#8d8999;--line:#272533;
   --gold:#ff3d77;--gold-fill:#ec1557;--on-gold:#fff;
   --up:#43d6a0;--up-bg:#0f2f27;--down:#ff3d77;--down-bg:#3a0e20;
+  --ema50:#eab308;--ema200:#818cf8;
   --display:'Bricolage Grotesque',system-ui,sans-serif;--body:'Bricolage Grotesque',system-ui,sans-serif;
   --serif:'Instrument Serif',Georgia,serif;
   color-scheme:dark}
@@ -29,12 +30,14 @@
   --bg:#f5f3ee;--surface:#ffffff;--sunk:#efece5;--fg:#1a1822;--muted:#6a6676;--line:#e0dcd2;
   --gold:#d6124f;--gold-fill:#d6124f;--on-gold:#fff;
   --up:#0b8a62;--up-bg:#d9f3e8;--down:#d6124f;--down-bg:#fde0e8;
+  --ema50:#b4690e;--ema200:#1e40af;
   --shadow:#1a182226;--backdrop:rgba(20,18,30,.35);color-scheme:light}
 /* funky: Burnt Terracotta #C34811, Gallery Blue #0B369A, Stone Linen #D9D1CA */
 :root[data-theme="funky"]{
   --bg:#D9D1CA;--surface:#E8E2DC;--sunk:#CCC3BB;--fg:#0B369A;--muted:#5A5F86;--line:#B9AEA4;
   --gold:#C34811;--gold-fill:#C34811;--on-gold:#fff;
   --up:#0B369A;--up-bg:#BFC8E0;--down:#C34811;--down-bg:#EFC5AE;
+  --ema50:#124E78;--ema200:#6E0E0A;
   --shadow:#0B369A40;--backdrop:rgba(11,54,154,.45);--radius:16px;--h1:#0B369A;color-scheme:light}
 :root[data-theme="funky"] body{background:var(--bg)}
 :root[data-theme="funky"] h1{color:var(--h1)}
@@ -423,8 +426,8 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
           <span class="xau-src" role="group" aria-label="Sumber chart"><button type="button" id="xauSrcCustom" class="xau-src-btn" aria-pressed="true">Chart Custom</button><button type="button" id="xauSrcTV" class="xau-src-btn" aria-pressed="false">TradingView</button></span>
         </div>
         <div class="row" id="xauLegend" style="gap:10px;align-items:center;font-size:11px">
-          <span style="color:#f59e0b;font-weight:600">— EMA 50</span>
-          <span style="color:#38bdf8;font-weight:600">— EMA 200</span>
+          <span style="color:var(--ema50);font-weight:600">— EMA 50</span>
+          <span style="color:var(--ema200);font-weight:600">— EMA 200</span>
           <span class="muted" id="xauBarCount">Candlestick H1</span>
         </div>
       </div>
@@ -1348,16 +1351,16 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   });
 
   const ema50LineSeries=chart.addLineSeries({
-    color:'#f59e0b',
-    lineWidth:1.5,
+    color:cssVar('--ema50')||'#eab308',
+    lineWidth:1.75,
     priceLineVisible:false,
     lastValueVisible:false,
     crosshairMarkerVisible:false
   });
 
   const ema200LineSeries=chart.addLineSeries({
-    color:'#38bdf8',
-    lineWidth:2,
+    color:cssVar('--ema200')||'#818cf8',
+    lineWidth:2.25,
     priceLineVisible:false,
     lastValueVisible:false,
     crosshairMarkerVisible:false
@@ -1377,6 +1380,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 
   function syncChartTheme(){
     const up=cssVar('--up'),down=cssVar('--down'),line=cssVar('--line'),muted=cssVar('--muted');
+    const ema50=cssVar('--ema50'),ema200=cssVar('--ema200');
     chart.applyOptions({
       layout:{textColor:muted},
       grid:{vertLines:{color:line},horzLines:{color:line}},
@@ -1384,6 +1388,8 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
       timeScale:{borderColor:line}
     });
     series.applyOptions({upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down});
+    if(ema50)ema50LineSeries.applyOptions({color:ema50});
+    if(ema200)ema200LineSeries.applyOptions({color:ema200});
   }
 
   new MutationObserver(syncChartTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
