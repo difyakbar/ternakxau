@@ -409,11 +409,16 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
     </div>
 
     <div class="xau-chart-box">
-      <div class="xau-chart-meta">
-        <span>Chart Candlestick H1 (Real-Time Tick)</span>
-        <span id="xauStreamDot" class="up">● Live Tick</span>
+      <div class="xau-chart-meta" style="margin-bottom:0">
+        <div class="row" style="gap:8px;align-items:center">
+          <button type="button" id="xauToggleChartBtn" aria-expanded="false" style="padding:3px 10px;font-size:11.5px">▼ Tampilkan Chart H1</button>
+          <span id="xauStreamDot" class="up">● Live Tick</span>
+        </div>
+        <span class="muted">Candlestick H1</span>
       </div>
-      <div id="xauChart"></div>
+      <div id="xauChartWrap" hidden style="margin-top:8px">
+        <div id="xauChart"></div>
+      </div>
     </div>
 
     <div class="xau-ind-grid data">
@@ -1335,7 +1340,21 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   }
 
   new MutationObserver(syncChartTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  addEventListener('resize',()=>chart.applyOptions({width:box.clientWidth}),{passive:true});
+  addEventListener('resize',()=>{if(!$('xauChartWrap').hidden&&box.clientWidth>0)chart.applyOptions({width:box.clientWidth})},{passive:true});
+
+  $('xauToggleChartBtn').onclick=()=>{
+    const wrap=$('xauChartWrap'),btn=$('xauToggleChartBtn');
+    const willShow=wrap.hidden;
+    wrap.hidden=!willShow;
+    btn.setAttribute('aria-expanded',String(willShow));
+    btn.textContent=willShow?'▲ Sembunyikan Chart':'▼ Tampilkan Chart H1';
+    if(willShow){
+      requestAnimationFrame(()=>{
+        if(box.clientWidth>0)chart.applyOptions({width:box.clientWidth});
+        chart.timeScale().fitContent();
+      });
+    }
+  };
 
   let lastPrice=0,activeCandle=null,tickTimer=null;
   function paintPrice(p){
