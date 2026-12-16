@@ -310,14 +310,9 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
 @media (max-width:420px){:root{--hh:26px}.themeSw{--w:24px}}
 
 
-/* ===== Judul "Jurnal TernakXAU": saat menyentuh atas layar, "Jurnal" memudar & "TernakXAU" pindah ke header ===== */
-.brand{transform:none;transition:none;opacity:0;pointer-events:none;transform-origin:left center;will-change:transform}
-.top.docked .brand{opacity:1}
-.top.stuck:not(.docked) .brand{opacity:0}
-h1 .jw{transition:opacity .28s ease,transform .35s cubic-bezier(.3,.7,.2,1)}
-h1.docked .jw{opacity:0;transform:translateY(-10px)}
-h1.docked .tx{opacity:0}
-@media (prefers-reduced-motion:reduce){h1 .jw{transition:none}}
+/* ===== Judul "Jurnal TernakXAU" -> header: dikendalikan langsung oleh posisi scroll (JS) ===== */
+.brand{transition:none;opacity:0;pointer-events:none;transform-origin:left center;will-change:transform,opacity}
+h1 .jw,h1 .tx{will-change:opacity,transform}
 
 /* ===== Scrollbar ala macOS: tipis, overlay, muncul saat scroll/hover ===== */
 :root{--sb:transparent;--sb-on:color-mix(in srgb,var(--fg) 32%,transparent);--sb-hot:color-mix(in srgb,var(--fg) 55%,transparent)}
@@ -1108,30 +1103,31 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 (()=>{
   /* header sticky: brand TernakXAU muncul saat di-scroll */
   const top=document.querySelector('.top'),brand=top.querySelector('.brand');
-  /* "Jurnal" memudar, "TernakXAU" terbang ke header saat judul menyentuh atas layar */
-  const h1=document.querySelector('h1'),tx=h1&&h1.querySelector('.tx');
+  /* "Jurnal" memudar & "TernakXAU" meluncur ke header, mengikuti posisi scroll (halus, bisa dibalik) */
+  const h1=document.querySelector('h1'),tx=h1&&h1.querySelector('.tx'),jw=h1&&h1.querySelector('.jw');
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let docked=false,anim=null;
-  const fly=(rev)=>{
-    if(!tx||still)return;
-    const a=tx.getBoundingClientRect(),b=brand.getBoundingClientRect();
-    const k=parseFloat(getComputedStyle(tx).fontSize)/parseFloat(getComputedStyle(brand).fontSize);
-    const from=`translate(${a.left-b.left}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${k})`;
-    anim&&anim.cancel();
-    anim=brand.animate(rev?[{transform:'none',opacity:1},{transform:from,opacity:1}]:[{transform:from,opacity:1},{transform:'none',opacity:1}],{duration:rev?320:420,easing:'cubic-bezier(.3,.7,.2,1)',fill:'both'});
-    anim.onfinish=()=>{anim&&anim.cancel();anim=null};
-  };
-  const dock=(v,animate)=>{
-    if(v===docked)return;docked=v;
-    if(v){animate&&fly(false);h1&&h1.classList.add('docked');top.classList.add('docked');brand.setAttribute('aria-hidden','false')}
-    else{animate&&fly(true);h1&&h1.classList.remove('docked');top.classList.remove('docked');brand.setAttribute('aria-hidden','true')}
-  };
-  let st0=null,tk=0;const f=(first)=>{tk=0;const on=scrollY>60;
+  const RANGE=150,sm=x=>x*x*(3-2*x);
+  let st0=null,tk=0,pv=-1,fs=0;
+  const f=()=>{tk=0;const on=scrollY>60;
     if(on!==st0){st0=on;top.classList.toggle('stuck',on)}
-    if(h1){const hb=top.getBoundingClientRect().bottom,t=h1.getBoundingClientRect().top;
-      if(!docked&&t<=hb)dock(true,first!==true);else if(docked&&t>hb+14)dock(false,first!==true)}
+    if(!h1||!tx)return;
+    const tr=top.getBoundingClientRect(),a=tx.getBoundingClientRect();
+    const bl=tr.left+brand.offsetLeft,bc=tr.top+brand.offsetTop+brand.offsetHeight/2;
+    let p=Math.max(0,Math.min(1,1-(a.top+a.height/2-bc)/RANGE));
+    if(still)p=p>.5?1:0;
+    const e=sm(p);
+    if(!fs)fs=parseFloat(getComputedStyle(tx).fontSize)/parseFloat(getComputedStyle(brand).fontSize);
+    if(p<=0){if(pv!==0){brand.style.opacity=0;brand.style.transform='';tx.style.opacity=1;jw.style.opacity=1;jw.style.transform='';brand.setAttribute('aria-hidden','true');pv=0}return}
+    pv=p;
+    const dx=(a.left-bl)*(1-e),dy=(a.top+a.height/2-bc)*(1-e),sc=1+(fs-1)*(1-e);
+    brand.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`;
+    const sw=Math.min(1,p*6);            /* tukar tx <-> brand di awal gerak */
+    brand.style.opacity=sw;tx.style.opacity=1-sw;
+    jw.style.opacity=Math.max(0,1-p*1.5);jw.style.transform=`translateY(${-14*e}px)`;
+    brand.setAttribute('aria-hidden',p<.5);
   };
-  addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});f(true);
+  addEventListener('resize',()=>{fs=0;pv=-1;tk||(tk=requestAnimationFrame(f))});
+  addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});f();
   /* teks status penuh tersedia lewat tooltip */
   {const st=document.getElementById('status');if(st)new MutationObserver(()=>{st.title=st.textContent}).observe(st,{childList:true,characterData:true,subtree:true})}
   /* scrollbar muncul saat scroll, hilang otomatis */
