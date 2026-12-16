@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffe08a%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23f5b82e%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c98a0b%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%230f0e17%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2217.5%22 fill=%22none%22 stroke=%22%23fff6%22 stroke-width=%221.6%22/%3E%3Ctext x=%2232%22 y=%2239.5%22 text-anchor=%22middle%22 font-family=%22Arial,Helvetica,sans-serif%22 font-weight=%22800%22 font-size=%2221%22 fill=%22%230f0e17%22%3EAu%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%230B369A%22/%3E%3Ctext x=%2232%22 y=%2243%22 text-anchor=%22middle%22 font-family=%22Arial Black,Arial,Helvetica,sans-serif%22 font-weight=%22900%22 font-size=%2231%22 letter-spacing=%22-2%22 fill=%22%23D9D1CA%22%3ETX%3C/text%3E%3Crect x=%2214%22 y=%2249%22 width=%2236%22 height=%225%22 rx=%222.5%22 fill=%22%23C34811%22/%3E%3C/svg%3E">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#07060d">
+<meta name="theme-color" content="#0B369A">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script>(function(){var t;try{t=localStorage.getItem('xau-theme')}catch(e){}if(t!=='light'&&t!=='funky'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'funky';document.documentElement.setAttribute('data-theme',t)})()</script>
 <style>body{margin:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}[hidden]{display:none!important}</style>
@@ -308,6 +308,23 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
   .brand{font-size:14px!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:420px){:root{--hh:26px}.themeSw{--w:24px}}
+
+
+/* ===== Brand interaktif: hover/tap -> animasi, klik -> header mengecil ke pojok ===== */
+.brand{padding:0;border:1px solid transparent;border-radius:999px;-webkit-tap-highlight-color:transparent;user-select:none;
+  background-image:linear-gradient(var(--gold),var(--gold));background-repeat:no-repeat;background-position:0 calc(100% - 3px);background-size:0 2px;
+  transition:opacity .2s,transform .3s cubic-bezier(.3,.7,.2,1),padding .3s,background-color .3s,background-size .35s,box-shadow .3s,border-color .3s}
+.top.stuck .brand{pointer-events:auto;cursor:pointer}
+.top.stuck .brand:active{transform:scale(.94)}
+.top.stuck .brand:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (hover:hover){.top.stuck .brand:hover{transform:translateY(-1px) scale(1.05);background-size:100% 2px}}
+.top .acct{transform-origin:left center;transition:opacity .22s,transform .38s cubic-bezier(.5,0,.2,1)}
+.top.mini{pointer-events:none}
+.top.mini::before{opacity:0!important}
+.top.mini .acct{opacity:0;pointer-events:none;transform:translateX(calc(-100vw + 100% + 110px)) scale(.12)}
+.top.mini .brand{pointer-events:auto;padding:0 12px;background-color:var(--bg);border-color:var(--line);box-shadow:0 4px 14px var(--shadow)}
+:root[data-theme="funky"] .top.mini .brand{border:2px solid var(--fg)}
+@media (prefers-reduced-motion:reduce){.brand,.top .acct{transition:none!important}}
 
 /* ===== Scrollbar ala macOS: tipis, overlay, muncul saat scroll/hover ===== */
 :root{--sb:transparent;--sb-on:color-mix(in srgb,var(--fg) 32%,transparent);--sb-hot:color-mix(in srgb,var(--fg) 55%,transparent)}
@@ -1098,7 +1115,22 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 (()=>{
   /* header sticky: brand TernakXAU muncul saat di-scroll */
   const top=document.querySelector('.top'),brand=top.querySelector('.brand');
-  let st0=null,tk=0;const f=()=>{tk=0;const on=scrollY>60;if(on===st0)return;st0=on;top.classList.toggle('stuck',on);brand.setAttribute('aria-hidden',!on)};
+  brand.setAttribute('role','button');brand.setAttribute('aria-expanded','true');
+  /* scroll ke bawah: header otomatis mengecil jadi pil di pojok kiri; sentuh/hover TernakXAU: header terbuka */
+  let openY=0,lockT=0,leaveT=0;
+  const mini=v=>{if(v===top.classList.contains('mini'))return;top.classList.toggle('mini',v);brand.setAttribute('aria-expanded',!v);brand.title=v?'Buka header':'Kecilkan header';
+    if(v){lockT=Date.now();const d=top.querySelector('details[open]');d&&d.removeAttribute('open')}else openY=scrollY};
+  let st0=null,tk=0;const f=()=>{tk=0;const on=scrollY>60;
+    if(on&&!top.classList.contains('mini')&&st0===true&&Math.abs(scrollY-openY)>40)mini(true);
+    if(on===st0)return;st0=on;top.classList.toggle('stuck',on);brand.setAttribute('aria-hidden',!on);brand.tabIndex=on?0:-1;
+    if(on)mini(true);else mini(false)};
+  let lastPT='';brand.addEventListener('pointerdown',e=>{lastPT=e.pointerType},{passive:true});
+  brand.addEventListener('click',e=>{if(e.detail&&lastPT==='mouse')return;if(top.classList.contains('stuck'))mini(!top.classList.contains('mini'))});
+  brand.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();brand.click()}});
+  brand.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&top.classList.contains('stuck')&&Date.now()-lockT>450){clearTimeout(leaveT);mini(false)}});
+  top.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&top.classList.contains('stuck')){clearTimeout(leaveT);leaveT=setTimeout(()=>{if(top.classList.contains('stuck'))mini(true)},350)}});
+  top.addEventListener('pointerenter',()=>clearTimeout(leaveT));
+  document.addEventListener('pointerdown',e=>{if(top.classList.contains('stuck')&&!top.contains(e.target))mini(true)},{passive:true});
   addEventListener('scroll',()=>{tk||(tk=requestAnimationFrame(f))},{passive:true});f();
   /* teks status penuh tersedia lewat tooltip */
   {const st=document.getElementById('status');if(st)new MutationObserver(()=>{st.title=st.textContent}).observe(st,{childList:true,characterData:true,subtree:true})}
