@@ -39,22 +39,31 @@ async function fetchTwelveDataWithFallback(keys) {
 }
 
 async function fetchGeminiWithFallback(keys, prompt) {
-  for (const key of keys) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key.trim()}`,
-      {
+  for (const rawKey of keys) {
+    const key = rawKey.trim();
+    const endpoints = key.startsWith("AQ.")
+      ? [
+          `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${key}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`
+        ]
+      : [
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`
+        ];
+
+    for (const url of endpoints) {
+      const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
       }
-    );
-    if (res.ok) {
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) return text;
     }
   }
-  throw new Error("Kuota Gemini API sedang penuh atau key belum valid.");
+  throw new Error("Kuota Gemini API sedang penuh atau format key tidak dikenali.");
 }
 
 export default async function handler(req, res) {
@@ -66,8 +75,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const candles = await fetchTwelveDataWithFallback(twelveKeys);
-    const closes = candles.map(c => parseFloat(c.close)).reverse();
+    const rawCandles = await fetchTwelveDataWithFallback(twelveKeys);
+    const ordered = rawCandles.slice().reverse();
+    const closes = ordered.map(c => parseFloat(c.close));
 
     const price  = closes[closes.length - 1];
     const ema50  = calculateEMA(closes, 50);
@@ -84,6 +94,18 @@ export default async function handler(req, res) {
       bias = "POTENSIAL BEARISH";
       status = "bearish";
     }
+
+    // Format 160 candle H1 terakhir untuk grafik Lightweight Charts (WIB)
+    const chartCandles = ordered.slice(-160).map(c => {
+      const ts = Math.floor(new Date(c.datetime.replace(" ", "T") + "Z").getTime() / 1000) + 7 * 3600;
+      return {
+        time: ts,
+        open: parseFloat(c.open),
+        high: parseFloat(c.high),
+        low: parseFloat(c.low),
+        close: parseFloat(c.close)
+      };
+    });
 
     let aiAnalysis = null;
     if (req.query.withAI === "true") {
@@ -105,7 +127,6 @@ export default async function handler(req, res) {
       aiAnalysis = await fetchGeminiWithFallback(geminiKeys, prompt);
     }
 
-    // Cache 5 menit di CDN Vercel agar kuota sangat hemat
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=60");
 
     return res.status(200).json({
@@ -115,6 +136,7 @@ export default async function handler(req, res) {
       rsi14,
       bias,
       status,
+      candles: chartCandles,
       aiAnalysis
     });
   } catch (error) {
