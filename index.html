@@ -89,22 +89,22 @@ body{overflow-x:clip}
 :root[data-theme="funky"] .dp-d.out{opacity:.5}
 input[type="date"]{cursor:pointer}
 
-/* layout lebar: statistik kiri; kalender, kalender ekonomi, report harian kanan */
+/* layout lebar: analisa + kalender ekonomi di atas; statistik + kalender + report harian di bawah */
+.market-eco-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
 .split2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .rcol,.lcol{display:contents}
 @media (min-width:1000px) and (max-width:1479px){
+  .market-eco-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
   .split2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
   #statsCard,#dailyCard{grid-column:1/-1}
 }
 @media (min-width:1480px){
-  .split2{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr}
-  #statsCard{grid-column:1;grid-row:1/span 4}
-  .rcol>:nth-child(1){grid-column:2;grid-row:1}
-  .rcol>:nth-child(2){grid-column:2;grid-row:2}
-  #dailyCard{grid-column:2;grid-row:3/span 2;align-self:stretch}
-  /* kedua kolom saling mengikuti: tinggi akhir = yang terpanjang, tanpa scroll dalam kartu */
-  #statsCard{align-self:stretch;display:flex;flex-direction:column}
+  .market-eco-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .split2{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+  #statsCard{grid-column:1;grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column}
   #statsCard>*{flex:none}
+  .rcol>:nth-child(1){grid-column:2;grid-row:1}
+  #dailyCard{grid-column:2;grid-row:2;align-self:stretch}
   /* hero sejajar dengan kolom kanan */
   .wrap .hero{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
 }
@@ -398,6 +398,7 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
     <div class="kpis" id="dayKpis"></div>
   </section>
 
+  <div class="market-eco-grid">
   <section class="card xau-card" id="xauMarketCard" aria-label="Analisa & Chart XAUUSD">
     <div class="xau-top">
       <div class="xau-title-wrap">
@@ -440,6 +441,19 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
     </div>
   </section>
 
+  <section class="card" id="ecoBox">
+      <div class="bar"><div><h2>Kalender ekonomi</h2><span class="muted small">Minggu ini, jam WIB</span></div><span class="muted small" id="ecoUpdated"></span></div>
+      <div class="ecobar">
+        <div class="chips" id="ecoCur" role="group" aria-label="Mata uang"><button data-v="usd">USD saja</button><button data-v="all">Semua mata uang</button></div>
+        <div class="chips" id="ecoImp" role="group" aria-label="Dampak"><button data-v="3">Tinggi</button><button data-v="2">Sedang +</button><button data-v="0">Semua</button></div>
+      </div>
+      <div id="ecoNext" hidden></div>
+      <div class="chips" id="ecoDays" role="group" aria-label="Hari"></div>
+      <div id="ecoList" aria-live="polite"><p class="muted">Memuat kalender…</p></div>
+      <div class="legend"><span><i class="imp3"></i>Dampak tinggi</span><span><i class="imp2"></i>Sedang</span><span><i class="imp1"></i>Rendah</span><span>Sumber data: <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener" style="color:inherit">Forex Factory</a></span></div>
+    </section>
+  </div>
+
     <div class="split2">
     <div class="rcol">
     <section class="card">
@@ -451,17 +465,7 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
             <p class="small muted" id="monthSum"></p>
     </section>
 
-    <section class="card" id="ecoBox">
-      <div class="bar"><div><h2>Kalender ekonomi</h2><span class="muted small">Minggu ini, jam WIB</span></div><span class="muted small" id="ecoUpdated"></span></div>
-      <div class="ecobar">
-        <div class="chips" id="ecoCur" role="group" aria-label="Mata uang"><button data-v="usd">USD saja</button><button data-v="all">Semua mata uang</button></div>
-        <div class="chips" id="ecoImp" role="group" aria-label="Dampak"><button data-v="3">Tinggi</button><button data-v="2">Sedang +</button><button data-v="0">Semua</button></div>
-      </div>
-      <div id="ecoNext" hidden></div>
-      <div class="chips" id="ecoDays" role="group" aria-label="Hari"></div>
-      <div id="ecoList" aria-live="polite"><p class="muted">Memuat kalender…</p></div>
-      <div class="legend"><span><i class="imp3"></i>Dampak tinggi</span><span><i class="imp2"></i>Sedang</span><span><i class="imp1"></i>Rendah</span><span>Sumber data: <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener" style="color:inherit">Forex Factory</a></span></div>
-    </section>
+
     </div>
 
     <div class="lcol">
@@ -1312,7 +1316,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 
   const cssVar=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const chart=LightweightCharts.createChart(box,{
-    width:Math.max(300,box.parentElement?.parentElement?.clientWidth-24||600),
+    width:Math.max(300,(box.parentElement?.parentElement?.clientWidth||600)-24),
     height:window.innerWidth<=700?240:290,
     layout:{background:{type:'solid',color:'transparent'},textColor:cssVar('--muted')||'#8d8999',fontFamily:"'IBM Plex Sans',system-ui,sans-serif"},
     grid:{vertLines:{color:cssVar('--line')||'#272533'},horzLines:{color:cssVar('--line')||'#272533'}},
@@ -1330,6 +1334,16 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     wickDownColor:cssVar('--down')||'#ff3d77'
   });
 
+  const resizeChart=()=>{
+    if($('xauChartWrap').hidden)return;
+    const w=box.clientWidth||box.parentElement.clientWidth;
+    const h=window.innerWidth<=700?240:290;
+    if(w>0){
+      chart.resize(w,h);
+      chart.timeScale().fitContent();
+    }
+  };
+
   function syncChartTheme(){
     const up=cssVar('--up'),down=cssVar('--down'),line=cssVar('--line'),muted=cssVar('--muted');
     chart.applyOptions({
@@ -1343,16 +1357,6 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 
   new MutationObserver(syncChartTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   addEventListener('resize',resizeChart,{passive:true});
-
-  const resizeChart=()=>{
-    if($('xauChartWrap').hidden)return;
-    const w=box.clientWidth||box.parentElement.clientWidth;
-    const h=window.innerWidth<=700?240:290;
-    if(w>0){
-      chart.resize(w,h);
-      chart.timeScale().fitContent();
-    }
-  };
 
   $('xauToggleChartBtn').onclick=()=>{
     const wrap=$('xauChartWrap'),btn=$('xauToggleChartBtn');
