@@ -330,6 +330,30 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
   :where(*){scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+/* ===== Card Analisa & Chart XAUUSD (Mengikuti Tema Dark / Light / Funky) ===== */
+.xau-card{display:grid;gap:14px}
+.xau-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.xau-title-wrap{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.xau-price{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.02em}
+.xau-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:var(--sunk);color:var(--muted)}
+.xau-badge.bullish{background:var(--up-bg);color:var(--up);border-color:var(--up)}
+.xau-badge.bearish{background:var(--down-bg);color:var(--down);border-color:var(--down)}
+.xau-chart-box{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px;position:relative}
+.xau-chart-meta{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:6px;gap:8px;flex-wrap:wrap}
+#xauChart{width:100%;height:290px}
+.xau-ind-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.xau-ind{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.xau-ind small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.xau-ind b{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums lining-nums}
+.xau-ai-panel{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+.xau-ai-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.xau-ai-bar h3{font-size:13.5px;display:flex;align-items:center;gap:6px}
+.xau-ai-text{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:13.5px;line-height:1.65;color:var(--fg);white-space:pre-line}
+:root[data-theme="funky"] .xau-chart-box,:root[data-theme="funky"] .xau-ai-panel{border-radius:12px}
+@media (max-width:700px){.xau-ind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#xauChart{height:240px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -372,6 +396,43 @@ h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
     <div class="head"><h2 id="dayTitle">Profit hari ini</h2><span class="muted small" id="daySub"></span></div>
     <div class="big" id="dayPL">–</div>
     <div class="kpis" id="dayKpis"></div>
+  </section>
+
+  <section class="card xau-card" id="xauMarketCard" aria-label="Analisa & Chart XAUUSD">
+    <div class="xau-top">
+      <div class="xau-title-wrap">
+        <h2>Market XAUUSD <span class="muted small" style="font-weight:500">H1</span></h2>
+        <span class="xau-price" id="xauLivePrice">$--.--</span>
+        <span class="muted small" id="xauSyncInfo">Menghubungkan stream…</span>
+      </div>
+      <span class="xau-badge" id="xauDirBadge">◆ Memuat Bias H1</span>
+    </div>
+
+    <div class="xau-chart-box">
+      <div class="xau-chart-meta">
+        <span>Chart Candlestick H1 (Real-Time Tick)</span>
+        <span id="xauStreamDot" class="up">● Live Tick</span>
+      </div>
+      <div id="xauChart"></div>
+    </div>
+
+    <div class="xau-ind-grid data">
+      <div class="xau-ind"><small>EMA 50 (H1)</small><b id="xauEma50">–</b></div>
+      <div class="xau-ind"><small>EMA 200 (H1)</small><b id="xauEma200">–</b></div>
+      <div class="xau-ind"><small>RSI (14) H1</small><b id="xauRsi">–</b></div>
+      <div class="xau-ind"><small>Struktur Tren</small><b id="xauTrendText">–</b></div>
+    </div>
+
+    <div class="xau-ai-panel">
+      <div class="xau-ai-bar">
+        <h3>✦ Analisa Market AI <span class="muted small" style="font-weight:400">(Timeframe H1)</span></h3>
+        <div class="row">
+          <button type="button" id="xauRefreshBtn">↻ Sync H1</button>
+          <button type="button" class="primary" id="xauAiBtn">Analisa AI</button>
+        </div>
+      </div>
+      <div class="xau-ai-text" id="xauAiOutput">Klik <b>Analisa AI</b> untuk membaca bias arah H1, momentum RSI, serta area kunci XAUUSD saat ini.</div>
+    </div>
   </section>
 
     <div class="split2">
@@ -1236,6 +1297,114 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   },true);
   addEventListener('scroll',e=>{if(pop&&!pop.contains(e.target))close()},true);
   addEventListener('resize',close);
+})();
+</script>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const box=$('xauChart');
+  if(!box||!window.LightweightCharts)return;
+
+  const cssVar=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const chart=LightweightCharts.createChart(box,{
+    layout:{background:{type:'solid',color:'transparent'},textColor:cssVar('--muted')||'#8d8999',fontFamily:"'IBM Plex Sans',system-ui,sans-serif"},
+    grid:{vertLines:{color:cssVar('--line')||'#272533'},horzLines:{color:cssVar('--line')||'#272533'}},
+    crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+    rightPriceScale:{borderColor:cssVar('--line')||'#272533'},
+    timeScale:{borderColor:cssVar('--line')||'#272533',timeVisible:true,secondsVisible:false}
+  });
+
+  const series=chart.addCandlestickSeries({
+    upColor:cssVar('--up')||'#43d6a0',
+    downColor:cssVar('--down')||'#ff3d77',
+    borderUpColor:cssVar('--up')||'#43d6a0',
+    borderDownColor:cssVar('--down')||'#ff3d77',
+    wickUpColor:cssVar('--up')||'#43d6a0',
+    wickDownColor:cssVar('--down')||'#ff3d77'
+  });
+
+  function syncChartTheme(){
+    const up=cssVar('--up'),down=cssVar('--down'),line=cssVar('--line'),muted=cssVar('--muted');
+    chart.applyOptions({
+      layout:{textColor:muted},
+      grid:{vertLines:{color:line},horzLines:{color:line}},
+      rightPriceScale:{borderColor:line},
+      timeScale:{borderColor:line}
+    });
+    series.applyOptions({upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down});
+  }
+
+  new MutationObserver(syncChartTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  addEventListener('resize',()=>chart.applyOptions({width:box.clientWidth}),{passive:true});
+
+  let lastPrice=0;
+  function paintPrice(p){
+    const el=$('xauLivePrice');
+    el.textContent='$'+p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(lastPrice>0)el.className='xau-price '+(p>=lastPrice?'up':'down');
+    lastPrice=p;
+  }
+
+  async function startStream(){
+    try{
+      const r=await fetch('https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=160');
+      const rows=await r.json();
+      const candles=rows.map(k=>({
+        time:Math.floor(k[0]/1000)+7*3600,
+        open:+k[1],high:+k[2],low:+k[3],close:+k[4]
+      }));
+      series.setData(candles);
+      if(candles.length)paintPrice(candles[candles.length-1].close);
+
+      const ws=new WebSocket('wss://stream.binance.com:9443/ws/paxgusdt@kline_1h');
+      ws.onmessage=ev=>{
+        const d=JSON.parse(ev.data);
+        if(!d.k)return;
+        const k=d.k,c=+k.c;
+        series.update({time:Math.floor(k.t/1000)+7*3600,open:+k.o,high:+k.h,low:+k.l,close:c});
+        paintPrice(c);
+      };
+      ws.onclose=()=>{$('xauStreamDot').textContent='● Reconnecting…';$('xauStreamDot').className='muted'};
+    }catch(e){
+      $('xauStreamDot').textContent='● Stream offline';
+      $('xauStreamDot').className='down';
+    }
+  }
+
+  async function loadH1(withAI=false){
+    const aiBtn=$('xauAiBtn'),syncBtn=$('xauRefreshBtn'),out=$('xauAiOutput'),badge=$('xauDirBadge');
+    syncBtn.disabled=true;
+    if(withAI){aiBtn.disabled=true;out.textContent='AI sedang menganalisa struktur market XAUUSD H1…'}
+    try{
+      const r=await fetch('/api/analyze?withAI='+withAI);
+      const j=await r.json();
+      if(!r.ok||j.error)throw new Error(j.error||'Gagal memuat analisa H1');
+
+      $('xauEma50').textContent='$'+j.ema50.toFixed(2);
+      $('xauEma200').textContent='$'+j.ema200.toFixed(2);
+      $('xauRsi').textContent=j.rsi14.toFixed(1);
+      $('xauTrendText').textContent=j.ema50>j.ema200?'Uptrend (EMA50 > 200)':'Downtrend (EMA50 < 200)';
+      $('xauTrendText').className=j.ema50>j.ema200?'up':'down';
+      $('xauSyncInfo').textContent='Sync H1: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' WIB';
+
+      badge.className='xau-badge '+j.status;
+      badge.textContent=(j.status==='bullish'?'▲ ':j.status==='bearish'?'▼ ':'◆ ')+j.bias;
+
+      if(withAI&&j.aiAnalysis)out.textContent=j.aiAnalysis;
+    }catch(e){
+      $('xauSyncInfo').textContent='Menunggu konfigurasi /api/analyze';
+      if(withAI)out.textContent='Gagal memuat analisa AI: '+e.message;
+    }finally{
+      syncBtn.disabled=false;
+      aiBtn.disabled=false;
+    }
+  }
+
+  $('xauRefreshBtn').onclick=()=>loadH1(false);
+  $('xauAiBtn').onclick=()=>loadH1(true);
+
+  startStream();
+  loadH1(false);
 })();
 </script>
 </body>
