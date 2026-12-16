@@ -44,7 +44,7 @@ async function fetchTwelveDataWithFallback(keys, outputsize = 1500) {
       if (data && Array.isArray(data.values) && data.values.length > 0) {
         return data.values;
       }
-      if (data?.message) lastErr = data.message;
+      if (data && data.message) lastErr = data.message;
     } catch (e) {
       lastErr = e.message;
     }
@@ -98,7 +98,7 @@ async function fetchGeminiWithFallback(keys, prompt) {
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok) {
-            const parts = data?.candidates?.[0]?.content?.parts || [];
+            const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
             const text = parts
               .filter(p => !p.thought && typeof p.text === "string")
               .map(p => p.text)
@@ -107,7 +107,7 @@ async function fetchGeminiWithFallback(keys, prompt) {
             if (text) return text;
             lastReason = `[${model}] respons kosong`;
           } else {
-            const msg = data?.error?.message || `HTTP ${res.status}`;
+            const msg = (data && data.error && data.error.message) || `HTTP ${res.status}`;
             lastReason = `[${model}] ${msg}`;
             if (/has not been used in project|is disabled|API_KEY_INVALID/i.test(msg)) break;
           }
@@ -158,7 +158,7 @@ async function fetchClaudeWithFallback(keys, prompt) {
           if (text) return text;
           lastReason = `[${model}] respons kosong`;
         } else {
-          lastReason = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
+          lastReason = `[${model}] ${(data && data.error && data.error.message) || `HTTP ${res.status}`}`;
         }
       } catch (err) {
         lastReason = `[${model}] ${err.message}`;
@@ -192,11 +192,13 @@ async function fetchDeepSeekWithFallback(keys, prompt) {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          const text = data?.choices?.[0]?.message?.content?.trim();
+          const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
+            ? data.choices[0].message.content.trim()
+            : "";
           if (text) return text;
           lastReason = `[${model}] respons kosong`;
         } else {
-          lastReason = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
+          lastReason = `[${model}] ${(data && data.error && data.error.message) || `HTTP ${res.status}`}`;
         }
       } catch (err) {
         lastReason = `[${model}] ${err.message}`;
@@ -212,17 +214,18 @@ const AI_PROVIDERS = {
   deepseek: { label: "DeepSeek", env: "DEEPSEEK_API_KEYS",  run: fetchDeepSeekWithFallback }
 };
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   try {
     const twelveKeys = keysOf("TWELVE_DATA_KEYS");
     if (!twelveKeys.length) {
       return res.status(500).json({ error: "TWELVE_DATA_KEYS belum diisi di Environment Variables Vercel." });
     }
 
+    const query = req.query || {};
     const available = Object.keys(AI_PROVIDERS).filter(id => keysOf(AI_PROVIDERS[id].env).length);
-    const withAI = req.query.withAI === "true";
-    const lite = req.query.lite === "1";
-    const requested = String(req.query.provider || "gemini").toLowerCase();
+    const withAI = query.withAI === "true";
+    const lite = query.lite === "1";
+    const requested = String(query.provider || "gemini").toLowerCase();
 
     if (withAI) {
       if (!available.length) {
@@ -244,8 +247,8 @@ export default async function handler(req, res) {
     const ema200Series = calculateEMASeries(closes, 200);
 
     const price  = closes[closes.length - 1];
-    const ema50  = ema50Series[ema50Series.length - 1] ?? price;
-    const ema200 = ema200Series[ema200Series.length - 1] ?? price;
+    const ema50  = ema50Series[ema50Series.length - 1] !== null ? ema50Series[ema50Series.length - 1] : price;
+    const ema200 = ema200Series[ema200Series.length - 1] !== null ? ema200Series[ema200Series.length - 1] : price;
     const rsi14  = calculateRSI(closes, 14);
 
     const slice30d = ordered.slice(-500);
@@ -314,13 +317,39 @@ export default async function handler(req, res) {
       aiResults = settled.map((r, i) => ({
         provider: targets[i],
         label: AI_PROVIDERS[targets[i]].label,
-        ...(r.status === "fulfilled" ? { text: r.value } : { error: r.reason?.message || "Gagal" })
+        ...(r.status === "fulfilled" ? { text: r.value } : { error: (r.reason && r.reason.message) || "Gagal" })
       }));
       if (targets.length === 1 && aiResults[0].error) throw new Error(aiResults[0].error);
-      aiAnalysis = aiResults.find(r => r.text)?.text || null;
+      const okItem = aiResults.find(r => r.text);
+      aiAnalysis = okItem ? okItem.text : null;
     }
 
     if (withAI) {
       res.setHeader("Cache-Control", "no-store");
     } else {
       res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=60");
+    }
+
+    return res.status(200).json({
+      price,
+      ema50,
+      ema200,
+      rsi14,
+      bias,
+      status,
+      totalBars: ordered.length,
+      high30d,
+      low30d,
+      high90d,
+      low90d,
+      candles: chartCandles,
+      ema50Line,
+      ema200Line,
+      aiAnalysis,
+      aiResults,
+      availableProviders: available.map(id => ({ id, label: AI_PROVIDERS[id].label }))
+    });
+  } catch (error) {
+    return res.status(500).json({ error: (error && error.message) || "Terjadi kesalahan pada server." });
+  }
+};
