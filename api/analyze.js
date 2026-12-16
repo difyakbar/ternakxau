@@ -1,11 +1,15 @@
 // api/analyze.js
-function calculateEMA(prices, period) {
+function calculateEMASeries(prices, period) {
   const k = 2 / (period + 1);
+  const result = new Array(prices.length).fill(null);
+  if (prices.length < period) return result;
   let ema = prices.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  result[period - 1] = ema;
   for (let i = period; i < prices.length; i++) {
     ema = prices[i] * k + ema * (1 - k);
+    result[i] = ema;
   }
-  return ema;
+  return result;
 }
 
 function calculateRSI(prices, period = 14) {
@@ -30,7 +34,7 @@ function calculateRSI(prices, period = 14) {
 async function fetchTwelveDataWithFallback(keys) {
   for (const key of keys) {
     const res = await fetch(
-      `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1h&outputsize=220&apikey=${key.trim()}`
+      `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1h&outputsize=1500&apikey=${key.trim()}`
     );
     const data = await res.json();
     if (data && Array.isArray(data.values)) return data.values;
@@ -142,10 +146,21 @@ export default async function handler(req, res) {
     const ordered = rawCandles.slice().reverse();
     const closes = ordered.map(c => parseFloat(c.close));
 
+    const ema50Series = calculateEMASeries(closes, 50);
+    const ema200Series = calculateEMASeries(closes, 200);
+
     const price  = closes[closes.length - 1];
-    const ema50  = calculateEMA(closes, 50);
-    const ema200 = calculateEMA(closes, 200);
+    const ema50  = ema50Series[ema50Series.length - 1];
+    const ema200 = ema200Series[ema200Series.length - 1];
     const rsi14  = calculateRSI(closes, 14);
+
+    // Macro swing ranges (~30 days = 500 H1 bars, ~90 days = 1500 H1 bars)
+    const slice30d = ordered.slice(-500);
+    const high30d = Math.max(...slice30d.map(c => parseFloat(c.high)));
+    const low30d  = Math.min(...slice30d.map(c => parseFloat(c.low)));
+
+    const high90d = Math.max(...ordered.map(c => parseFloat(c.high)));
+    const low90d  = Math.min(...ordered.map(c => parseFloat(c.low)));
 
     let bias = "NETRAL / SIDEWAYS";
     let status = "neutral";
@@ -158,33 +173,46 @@ export default async function handler(req, res) {
       status = "bearish";
     }
 
-    const chartCandles = ordered.slice(-160).map(c => {
+    const chartCandles = [];
+    const ema50Line = [];
+    const ema200Line = [];
+
+    for (let i = 0; i < ordered.length; i++) {
+      const c = ordered[i];
       const ts = Math.floor(new Date(c.datetime.replace(" ", "T") + "Z").getTime() / 1000) + 7 * 3600;
-      return {
+      chartCandles.push({
         time: ts,
         open: parseFloat(c.open),
         high: parseFloat(c.high),
         low: parseFloat(c.low),
         close: parseFloat(c.close)
-      };
-    });
+      });
+      if (ema50Series[i] !== null) {
+        ema50Line.push({ time: ts, value: +ema50Series[i].toFixed(2) });
+      }
+      if (ema200Series[i] !== null) {
+        ema200Line.push({ time: ts, value: +ema200Series[i].toFixed(2) });
+      }
+    }
 
     let aiAnalysis = null;
     if (req.query.withAI === "true") {
       const prompt = `
-        Bertindaklah sebagai analis teknikal XAUUSD profesional.
-        Analisa kondisi market XAUUSD pada timeframe H1 saat ini:
+        Bertindaklah sebagai analis teknikal XAUUSD profesional (Smart Money & Price Action).
+        Analisa struktur market XAUUSD pada timeframe H1 berdasarkan ${ordered.length} candle historis (~3 bulan):
         - Bias Sistem: ${bias}
-        - Harga Penutupan H1: $${price.toFixed(2)}
+        - Harga Penutupan H1 Saat Ini: $${price.toFixed(2)}
         - EMA 50 (H1): $${ema50.toFixed(2)}
         - EMA 200 (H1): $${ema200.toFixed(2)}
         - RSI (14): ${rsi14.toFixed(2)}
+        - Swing High / Low 30 Hari: $${high30d.toFixed(2)} / $${low30d.toFixed(2)}
+        - Swing High / Low 90 Hari (~3 Bulan): $${high90d.toFixed(2)} / $${low90d.toFixed(2)}
 
-        Berikan analisa ringkas dalam bahasa Indonesia (maksimal 4 poin singkat):
-        1. Struktur Tren H1
+        Berikan analisa ringkas dalam bahasa Indonesia (maksimal 4 poin singkat & padat):
+        1. Struktur Market Macro & H1 (posisi harga terhadap range 30-90 hari & EMA 200)
         2. Momentum & Kondisi RSI
-        3. Skenario Utama (Continuation / Pullback)
-        4. Batas Invalidasi (Level EMA kunci)
+        3. Skenario Utama (Continuation / Pullback ke area liquidity atau EMA)
+        4. Batas Invalidasi & Area Likuiditas Kunci
       `;
       aiAnalysis = await fetchGeminiWithFallback(geminiKeys, prompt);
     }
@@ -198,7 +226,14 @@ export default async function handler(req, res) {
       rsi14,
       bias,
       status,
+      totalBars: chartCandles.length,
+      high30d,
+      low30d,
+      high90d,
+      low90d,
       candles: chartCandles,
+      ema50Line,
+      ema200Line,
       aiAnalysis
     });
   } catch (error) {
