@@ -133,12 +133,126 @@ async function fetchGeminiWithFallback(keys, prompt) {
   );
 }
 
-export default async function handler(req, res) {
-  const twelveKeys = (process.env.TWELVE_DATA_KEYS || "").split(",").filter(Boolean);
-  const geminiKeys = (process.env.GEMINI_API_KEYS || "").split(",").filter(Boolean);
+function keysOf(name) {
+  return (process.env[name] || "").split(",").map(k => k.trim()).filter(Boolean);
+}
 
-  if (!twelveKeys.length || !geminiKeys.length) {
-    return res.status(500).json({ error: "API Key belum diisi di Environment Variables Vercel." });
+async function fetchClaudeWithFallback(keys, prompt) {
+  const models = process.env.CLAUDE_MODEL
+    ? [process.env.CLAUDE_MODEL]
+    : ["claude-sonnet-5-5", "claude-haiku-5-5"];
+  let lastReason = "";
+
+  for (const key of keys) {
+    for (const model of models) {
+      try {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01"
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 1200,
+            messages: [{ role: "user", content: prompt }]
+          }),
+          signal: AbortSignal.timeout(25000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          const text = (data.content || [])
+            .filter(b => b.type === "text")
+            .map(b => b.text)
+            .join("\n")
+            .trim();
+          if (text) return text;
+          lastReason = `[${model}] respons kosong`;
+        } else {
+          lastReason = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
+        }
+      } catch (err) {
+        lastReason = `[${model}] ${err.message}`;
+      }
+    }
+  }
+  throw new Error(`Claude API gagal (${lastReason || "Tidak ada respons"}). Pastikan API Key Anthropic aktif dan saldo kredit tersedia.`);
+}
+
+async function fetchDeepSeekWithFallback(keys, prompt) {
+  const models = process.env.DEEPSEEK_MODEL
+    ? [process.env.DEEPSEEK_MODEL]
+    : ["deepseek-v4-flash", "deepseek-v4-pro"];
+  let lastReason = "";
+
+  for (const key of keys) {
+    for (const model of models) {
+      // percobaan 1: mode non-thinking (lebih cepat); percobaan 2: tanpa parameter thinking
+      for (const nonThinking of [true, false]) {
+        try {
+          const body = {
+            model,
+            max_tokens: 1200,
+            messages: [{ role: "user", content: prompt }]
+          };
+          if (nonThinking) body.thinking = { type: "disabled" };
+          const res = await fetch("https://api.deepseek.com/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(25000)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            const text = data?.choices?.[0]?.message?.content?.trim();
+            if (text) return text;
+            lastReason = `[${model}] respons kosong`;
+            break;
+          }
+          lastReason = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
+          if (!nonThinking || res.status === 401 || res.status === 402) break;
+        } catch (err) {
+          lastReason = `[${model}] ${err.message}`;
+          break;
+        }
+      }
+    }
+  }
+  throw new Error(`DeepSeek API gagal (${lastReason || "Tidak ada respons"}). Pastikan API Key DeepSeek aktif dan saldo tersedia.`);
+}
+
+const AI_PROVIDERS = {
+  gemini:   { label: "Gemini",   env: "GEMINI_API_KEYS",   run: fetchGeminiWithFallback },
+  claude:   { label: "Claude",   env: "ANTHROPIC_API_KEYS", run: fetchClaudeWithFallback },
+  deepseek: { label: "DeepSeek", env: "DEEPSEEK_API_KEYS", run: fetchDeepSeekWithFallback }
+};
+
+export const config = { maxDuration: 30 };
+
+export default async function handler(req, res) {
+  const twelveKeys = keysOf("TWELVE_DATA_KEYS");
+  if (!twelveKeys.length) {
+    return res.status(500).json({ error: "TWELVE_DATA_KEYS belum diisi di Environment Variables Vercel." });
+  }
+
+  const available = Object.keys(AI_PROVIDERS).filter(id => keysOf(AI_PROVIDERS[id].env).length);
+  const withAI = req.query.withAI === "true";
+  const requested = String(req.query.provider || "gemini").toLowerCase();
+
+  if (withAI) {
+    if (!available.length) {
+      return res.status(500).json({ error: "Belum ada API Key AI (GEMINI_API_KEYS / ANTHROPIC_API_KEYS / DEEPSEEK_API_KEYS)." });
+    }
+    if (requested !== "all" && !AI_PROVIDERS[requested]) {
+      return res.status(400).json({ error: `Provider "${requested}" tidak dikenal.` });
+    }
+    if (requested !== "all" && !available.includes(requested)) {
+      return res.status(400).json({ error: `${AI_PROVIDERS[requested].label} belum aktif: isi ${AI_PROVIDERS[requested].env} di Environment Variables Vercel.` });
+    }
   }
 
   try {
@@ -196,7 +310,8 @@ export default async function handler(req, res) {
     }
 
     let aiAnalysis = null;
-    if (req.query.withAI === "true") {
+    let aiResults = null;
+    if (withAI) {
       const prompt = `
         Bertindaklah sebagai analis teknikal XAUUSD profesional (Smart Money & Price Action).
         Analisa struktur market XAUUSD pada timeframe H1 berdasarkan ${ordered.length} candle historis (~3 bulan):
@@ -214,7 +329,17 @@ export default async function handler(req, res) {
         3. Skenario Utama (Continuation / Pullback ke area liquidity atau EMA)
         4. Batas Invalidasi & Area Likuiditas Kunci
       `;
-      aiAnalysis = await fetchGeminiWithFallback(geminiKeys, prompt);
+      const targets = requested === "all" ? available : [requested];
+      const settled = await Promise.allSettled(
+        targets.map(id => AI_PROVIDERS[id].run(keysOf(AI_PROVIDERS[id].env), prompt))
+      );
+      aiResults = settled.map((r, i) => ({
+        provider: targets[i],
+        label: AI_PROVIDERS[targets[i]].label,
+        ...(r.status === "fulfilled" ? { text: r.value } : { error: r.reason?.message || "Gagal" })
+      }));
+      if (targets.length === 1 && aiResults[0].error) throw new Error(aiResults[0].error);
+      aiAnalysis = aiResults.find(r => r.text)?.text || null;
     }
 
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=60");
@@ -234,7 +359,9 @@ export default async function handler(req, res) {
       candles: chartCandles,
       ema50Line,
       ema200Line,
-      aiAnalysis
+      aiAnalysis,
+      aiResults,
+      availableProviders: available.map(id => ({ id, label: AI_PROVIDERS[id].label }))
     });
   } catch (error) {
     return res.status(500).json({ error: error.message });
