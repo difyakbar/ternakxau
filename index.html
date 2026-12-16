@@ -312,9 +312,11 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
 @media (max-width:420px){:root{--hh:26px}.themeSw{--w:24px}}
 
 
-/* ===== Judul "Jurnal TernakXAU" -> header (100% Tajam & Mulus) ===== */
+/* ===== Judul "Jurnal TernakXAU" -> header (100% Tajam, Mulus & Anti-Clipping) ===== */
 .brand{position:relative;display:inline-flex;align-items:center;height:var(--hh);font-family:var(--display);font-size:15px!important;font-weight:800!important;letter-spacing:-.025em;line-height:1;white-space:nowrap;opacity:0;pointer-events:none}
-h1 .jw,h1 .tx{display:inline-block;transform-origin:left center}
+.hero{position:relative;z-index:35;pointer-events:none}
+.hero a,.hero button,.hero dd,.hero dt,.hero blockquote,.hero figcaption,.hero .tag{pointer-events:auto}
+h1 .jw,h1 .tx{display:block;width:fit-content;transform-origin:left center}
 @media (max-width:600px){
   .brand{font-size:14px!important;overflow:visible!important;text-overflow:clip!important}
 }
@@ -1205,8 +1207,8 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     const targetTop=brandR.top-topR.top,targetLeft=brandR.left,targetH=brandR.height;
     const startCenterDocY=startDocTop+startH/2;
     const targetCenterViewY=targetTop+targetH/2;
-    /* Selesai tepat saat bagian atas tx mencapai batas bawah header agar tidak pernah terpotong garis header */
-    const dist=Math.max(60,(startDocTop-topR.bottom)+startH*0.25);
+    /* Selesai lebih cepat sebelum area hero naik menyentuh header agar transisi tidak terpotong */
+    const dist=Math.max(48,(startDocTop-topR.bottom)*0.85);
     m={startLeft,targetLeft,targetCenterViewY,startCenterDocY,dist,ratio:brandFs/txFs};
     tx.style.transform=prevTx;
   };
@@ -1217,14 +1219,14 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     if(!m)return;
     let p=Math.max(0,Math.min(1,y/m.dist));
     if(still)p=p>.5?1:0;
-    /* Garis bawah header muncul halus di 30% akhir saat TernakXAU sudah berada di atas garis */
-    const on=p>=0.75;
+    /* Garis bawah header muncul halus di fase akhir saat TernakXAU sudah menempel rapi di header */
+    const on=p>=0.85;
     if(on!==st0){st0=on;top.classList.toggle('stuck',on)}
     if(jw){
-      const jp=Math.min(1,p/0.5);
+      const jp=Math.min(1,p/0.45);
       const easeOut=1-Math.pow(1-jp,2);
       jw.style.opacity=(1-easeOut).toFixed(3);
-      jw.style.transform=jp>0?`translate3d(0,${(-16*easeOut).toFixed(1)}px,0)`:'';
+      jw.style.transform=jp>0?`translate3d(0,${(-14*easeOut).toFixed(1)}px,0)`:'';
     }
     if(p<=0){
       tx.style.willChange='auto';tx.style.transform='';tx.style.opacity='1';
@@ -1245,16 +1247,16 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     const dx=(m.targetLeft-m.startLeft)*e;
     const dy=desiredCenterY-naturalCenterY;
     tx.style.transform=`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
-    /* Tukar langsung di titik akhir (p >= 0.94) saat posisi & ukuran sudah 99% identik sehingga tidak ada bayangan dobel */
-    if(p>=0.94){
-      const swap=(p-0.94)/0.06;
+    /* Tukar langsung tepat di titik akhir (p >= 0.96) tanpa jeda kosong di antara keduanya */
+    if(p>=0.96){
+      const swap=(p-0.96)/0.04;
       tx.style.opacity=(1-swap).toFixed(3);
       brand.style.opacity=swap.toFixed(3);
     }else{
       tx.style.opacity='1';
       brand.style.opacity='0';
     }
-    brand.setAttribute('aria-hidden',p<0.97?'true':'false');
+    brand.setAttribute('aria-hidden',p<0.98?'true':'false');
   };
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();f()});
   addEventListener('resize',()=>{m=null;tk||(tk=requestAnimationFrame(f))},{passive:true});
