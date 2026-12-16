@@ -38,39 +38,74 @@ async function fetchTwelveDataWithFallback(keys) {
   throw new Error("Kuota API Twelve Data habis atau key belum valid.");
 }
 
+async function discoverGeminiModel(key, baseUrl, useQueryKey) {
+  const url = useQueryKey
+    ? `${baseUrl}/models?key=${encodeURIComponent(key)}`
+    : `${baseUrl}/models`;
+  const headers = useQueryKey ? {} : { "x-goog-api-key": key };
+  const res = await fetch(url, { headers });
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  const list = Array.isArray(data?.models) ? data.models : [];
+  return list
+    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+    .map(m => m.name.replace(/^models\//, ""))
+    .filter(name => /gemini/i.test(name) && !/embedding|imagen|veo|aqa/i.test(name));
+}
+
 async function fetchGeminiWithFallback(keys, prompt) {
-  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+  const fallbackModels = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite"
+  ];
   let lastReason = "";
 
   for (const rawKey of keys) {
     const key = rawKey.trim();
     const isAQKey = key.startsWith("AQ.");
 
-    for (const model of models) {
-      // Key berawalan AQ. (Vertex AI Express / AI Studio baru) memakai aiplatform.googleapis.com
-      const targets = isAQKey
-        ? [
-            {
-              url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-              headers: { "Content-Type": "application/json" }
-            },
-            {
-              url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-              headers: { "Content-Type": "application/json", "x-goog-api-key": key }
-            }
-          ]
-        : [
-            {
-              url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-              headers: { "Content-Type": "application/json", "x-goog-api-key": key }
-            }
-          ];
+    const endpoints = isAQKey
+      ? [
+          {
+            baseUrl: "https://aiplatform.googleapis.com/v1/publishers/google",
+            useQueryKey: true
+          },
+          {
+            baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+            useQueryKey: false
+          }
+        ]
+      : [
+          {
+            baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+            useQueryKey: false
+          }
+        ];
 
-      for (const target of targets) {
+    for (const ep of endpoints) {
+      const discovered = await discoverGeminiModel(key, ep.baseUrl, ep.useQueryKey).catch(() => []);
+      const modelsToTry = discovered.length
+        ? [
+            ...discovered.filter(m => /flash/i.test(m)),
+            ...discovered.filter(m => !/flash/i.test(m))
+          ]
+        : fallbackModels;
+
+      for (const model of modelsToTry) {
+        const url = ep.useQueryKey
+          ? `${ep.baseUrl}/models/${model}:generateContent?key=${encodeURIComponent(key)}`
+          : `${ep.baseUrl}/models/${model}:generateContent`;
+        const headers = ep.useQueryKey
+          ? { "Content-Type": "application/json" }
+          : { "Content-Type": "application/json", "x-goog-api-key": key };
+
         try {
-          const res = await fetch(target.url, {
+          const res = await fetch(url, {
             method: "POST",
-            headers: target.headers,
+            headers,
             body: JSON.stringify({
               contents: [{ role: "user", parts: [{ text: prompt }] }]
             })
@@ -80,10 +115,10 @@ async function fetchGeminiWithFallback(keys, prompt) {
             const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (text) return text;
           } else {
-            lastReason = data?.error?.message || `HTTP ${res.status}`;
+            lastReason = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
           }
         } catch (err) {
-          lastReason = err.message;
+          lastReason = `[${model}] ${err.message}`;
         }
       }
     }
