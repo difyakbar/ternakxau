@@ -69,10 +69,12 @@ body{transition:background-color .25s,color .25s}
 /* header sticky */
 body{overflow-x:clip}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;padding-block:8px}
-.top::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--bg);border-bottom:1px solid var(--line);opacity:0;transition:opacity .2s}
-.top.stuck::before{opacity:1}
+.top::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--bg);border-bottom:1px solid transparent;opacity:0;transition:opacity .2s,border-color .2s}
+.top.cover::before,.top.stuck::before{opacity:1}
+.top.stuck::before{border-bottom-color:var(--line)}
 .brand{font-size:16px!important;font-weight:800!important;letter-spacing:-.03em;opacity:0;pointer-events:none}
-:root[data-theme="funky"] .top::before{border-bottom:2px solid var(--fg)}
+:root[data-theme="funky"] .top::before{border-bottom:2px solid transparent}
+:root[data-theme="funky"] .top.stuck::before{border-bottom-color:var(--fg)}
 
 /* date picker kustom */
 .dp{position:fixed;z-index:80;width:276px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 16px 40px var(--shadow);font:13px/1.4 var(--body)}
@@ -314,9 +316,10 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
 
 /* ===== Judul "Jurnal TernakXAU" -> header (100% Tajam, Mulus & Anti-Clipping) ===== */
 .brand{position:relative;display:inline-flex;align-items:center;height:var(--hh);font-family:var(--display);font-size:15px!important;font-weight:800!important;letter-spacing:-.025em;line-height:1;white-space:nowrap;opacity:0;pointer-events:none}
-.hero{position:relative;z-index:35;pointer-events:none}
+.hero{position:relative;pointer-events:none}
 .hero a,.hero button,.hero dd,.hero dt,.hero blockquote,.hero figcaption,.hero .tag{pointer-events:auto}
 h1 .jw,h1 .tx{display:block;width:fit-content;transform-origin:left center}
+h1 .tx{position:relative;z-index:35}
 @media (max-width:600px){
   .brand{font-size:14px!important;overflow:visible!important;text-overflow:clip!important}
 }
@@ -1195,7 +1198,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   const top=document.querySelector('.top'),brand=top.querySelector('.brand');
   const h1=document.querySelector('h1'),tx=h1&&h1.querySelector('.tx'),jw=h1&&h1.querySelector('.jw');
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let st0=null,tk=0,m=null;
+  let st0=null,cv0=null,tk=0,m=null;
   const measure=()=>{
     if(!h1||!tx||!brand)return;
     const prevTx=tx.style.transform;
@@ -1215,6 +1218,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   const f=()=>{
     tk=0;
     const y=window.scrollY||document.documentElement.scrollTop;
+    const cv=y>1;if(cv!==cv0){cv0=cv;top.classList.toggle('cover',cv)}
     if(!m)measure();
     if(!m)return;
     let p=Math.max(0,Math.min(1,y/m.dist));
