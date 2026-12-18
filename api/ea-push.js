@@ -75,15 +75,21 @@ const rowsOf = d => { try { return JSON.parse(d.body.rows); } catch { return [];
 
 function merge(docs, incoming) {
   const incomingIds = new Set(incoming.map(r => r[0]));
-  const extra = new Map(), existing = new Set(), keep = [];
+  const extra = new Map(), oldLv = new Map(), existing = new Set(), keep = [];
   for (const d of docs) {
     for (const r of rowsOf(d)) {
       existing.add(r[0]);
       if (r[12]) extra.set(r[0], r[12]);
+      oldLv.set(r[0], [r[8], r[9]]);
       if (!incomingIds.has(r[0])) keep.push(r);
     }
   }
-  const merged = [...keep, ...incoming.map(r => (extra.has(r[0]) ? [...r, extra.get(r[0])] : r))]
+  const fresh = incoming.map(r => {
+    const row = r.slice(), o = oldLv.get(r[0]);
+    if (o) { if (row[8] == null && o[0] != null) row[8] = o[0]; if (row[9] == null && o[1] != null) row[9] = o[1]; }
+    return extra.has(r[0]) ? [...row, extra.get(r[0])] : row;
+  });
+  const merged = [...keep, ...fresh]
     .sort((a, b) => a[2].localeCompare(b[2]) || a[0] - b[0]);
 
   const months = {};
