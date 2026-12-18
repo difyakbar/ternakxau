@@ -101,7 +101,17 @@ input[type="date"]{cursor:pointer}
 @media (min-width:1000px) and (max-width:1479px){
   .market-eco-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
   .split2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
-  #statsCard,#dailyCard{grid-column:1/-1}
+}
+/* tablet: statistik di atas selebar penuh; kalender profit dan report harian berdampingan di bawahnya */
+@media (min-width:900px) and (max-width:1479px){
+  .split2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  #statsCard{grid-column:1/-1;grid-row:1}
+  .rcol>:nth-child(1){grid-column:1;grid-row:2}
+  #dailyCard{grid-column:2;grid-row:2}
+}
+/* tablet portrait sempit: statistik tetap di atas, kalender dan report harian ditumpuk di bawahnya */
+@media (min-width:700px) and (max-width:899px){
+  #statsCard{order:-1}
 }
 @media (min-width:1480px){
   .market-eco-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
