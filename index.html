@@ -176,6 +176,9 @@ label input,label select,label textarea{font-size:14px;color:var(--fg)}
 .cell.w{background:var(--up-bg)}.cell.l{background:var(--down-bg)}
 .cell.today .n{color:var(--gold);font-weight:700;text-decoration:underline}
 .cell.sel{border:2px solid var(--gold)}
+.cell.sel b{font-weight:800;font-size:13px}
+.cell.sel .n{font-weight:700}
+@media (max-width:520px){.cell.sel b{font-size:11px;font-weight:800}}
 .cell.week{background:transparent;border-color:var(--line)}
 .n{font-size:11px}
 form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -341,9 +344,9 @@ h1 .tx,.brand{font-family:var(--display);font-weight:800!important;letter-spacin
 h1 .tx{transition:none!important}
 
 /* ===== Dropdown kustom: ikut tema website ===== */
-.sel{position:relative;display:block;min-width:0}
-.hero dd .sel{display:inline-block;margin:-4px 0;max-width:100%}
-.sel>select{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;pointer-events:none;margin:0!important;padding:0!important;border:0!important}
+.dd-wrap{position:relative;display:block;min-width:0}
+.hero dd .dd-wrap{display:inline-block;margin:-4px 0;max-width:100%}
+.dd-wrap>select{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;pointer-events:none;margin:0!important;padding:0!important;border:0!important}
 .sel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:inherit;cursor:pointer;min-width:0}
 label .sel-btn{font-size:14px}
 .hero dd .sel-btn{padding:3px 10px;font:inherit}
@@ -1588,7 +1591,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   function enhance(sel){
     if(sel.dataset.enh)return;sel.dataset.enh='1';
-    const wrap=document.createElement('span');wrap.className='sel';
+    const wrap=document.createElement('span');wrap.className='dd-wrap';
     sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);
     const btn=document.createElement('button');btn.type='button';btn.className='sel-btn';
     btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
