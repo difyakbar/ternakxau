@@ -335,6 +335,41 @@ h1 .tx{position:relative;z-index:35}
   .brand{font-size:14px!important;overflow:visible!important;text-overflow:clip!important}
 }
 
+/* ===== Fix glitch peralihan TernakXAU: metrik teks brand = metrik h1 (skala identik), tanpa crossfade ===== */
+h1 .tx,.brand{font-family:var(--display);font-weight:800!important;letter-spacing:-.045em!important;text-rendering:geometricPrecision;font-kerning:normal;font-synthesis:none;-webkit-font-smoothing:antialiased;backface-visibility:hidden}
+.brand{transition:none!important}
+h1 .tx{transition:none!important}
+
+/* ===== Dropdown kustom: ikut tema website ===== */
+.sel{position:relative;display:block;min-width:0}
+.hero dd .sel{display:inline-block;margin:-4px 0;max-width:100%}
+.sel>select{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;pointer-events:none;margin:0!important;padding:0!important;border:0!important}
+.sel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:inherit;cursor:pointer;min-width:0}
+label .sel-btn{font-size:14px}
+.hero dd .sel-btn{padding:3px 10px;font:inherit}
+#xauAiProvider+.sel-btn,.sel-btn.sm{padding:5px 8px;font-size:12px}
+.sel-btn:hover{border-color:var(--gold)}
+.sel-btn[aria-expanded="true"]{border-color:var(--gold)}
+.sel-btn:disabled{opacity:.55;cursor:default}
+.sel-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sel-btn svg{flex:none;width:12px;height:12px;color:var(--muted);transition:transform .2s}
+.sel-btn[aria-expanded="true"] svg{transform:rotate(180deg);color:var(--gold)}
+.sel-pop{position:fixed;z-index:200;box-sizing:border-box;margin:0;padding:4px;list-style:none;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px var(--shadow);font:14px/1.3 var(--body);transform-origin:top center;animation:selIn .14s ease-out}
+.sel-pop.up{transform-origin:bottom center}
+@keyframes selIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.sel-o{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.sel-o.act{background:var(--sunk);border-color:var(--line)}
+.sel-o[aria-selected="true"]{color:var(--gold);font-weight:600}
+.sel-o[aria-disabled="true"]{opacity:.45;cursor:default}
+.sel-o svg{width:13px;height:13px;flex:none;opacity:0}
+.sel-o[aria-selected="true"] svg{opacity:1}
+:root[data-theme="funky"] .sel-btn{border-radius:10px}
+:root[data-theme="funky"] .sel-btn:hover,:root[data-theme="funky"] .sel-btn[aria-expanded="true"]{box-shadow:2px 2px 0 var(--gold)}
+:root[data-theme="funky"] .sel-pop{border:2px solid var(--fg);border-radius:14px;box-shadow:5px 5px 0 var(--gold)}
+:root[data-theme="funky"] .sel-o{border-radius:9px}
+:root[data-theme="funky"] .sel-o.act{background:var(--sunk);border-color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.sel-pop{animation:none}.sel-btn svg{transition:none}}
+
 /* ===== Scrollbar ala macOS: tipis, overlay, muncul saat scroll/hover ===== */
 :root{--sb:transparent;--sb-on:color-mix(in srgb,var(--fg) 32%,transparent);--sb-hot:color-mix(in srgb,var(--fg) 55%,transparent)}
 :root:is(.scrolling,:hover),:where(*):hover{--sb:var(--sb-on)}
@@ -1269,16 +1304,10 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     const dx=(m.targetLeft-m.startLeft)*e;
     const dy=desiredCenterY-naturalCenterY;
     tx.style.transform=`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
-    /* Tukar langsung tepat di titik akhir (p >= 0.96) tanpa jeda kosong di antara keduanya */
-    if(p>=0.96){
-      const swap=(p-0.96)/0.04;
-      tx.style.opacity=(1-swap).toFixed(3);
-      brand.style.opacity=swap.toFixed(3);
-    }else{
-      tx.style.opacity='1';
-      brand.style.opacity='0';
-    }
-    brand.setAttribute('aria-hidden',p<0.98?'true':'false');
+    /* Selama transisi hanya satu teks yang tampil (tanpa crossfade) -> tidak ada bayangan ganda */
+    tx.style.opacity='1';
+    brand.style.opacity='0';
+    brand.setAttribute('aria-hidden','true');
   };
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();f()});
   addEventListener('resize',()=>{m=null;tk||(tk=requestAnimationFrame(f))},{passive:true});
@@ -1547,6 +1576,96 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 
   loadH1(false);
   setInterval(()=>loadH1(false),300000);
+})();
+</script>
+<script>
+(()=>{
+  /* dropdown kustom yang mengikuti tema (select asli tetap sebagai sumber nilai) */
+  const CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  let pop=null,owner=null;
+  const close=(focus)=>{if(!pop)return;pop.remove();const b=owner&&owner.btn;if(b){b.setAttribute('aria-expanded','false');if(focus)b.focus()}pop=owner=null};
+  const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  function enhance(sel){
+    if(sel.dataset.enh)return;sel.dataset.enh='1';
+    const wrap=document.createElement('span');wrap.className='sel';
+    sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);
+    const btn=document.createElement('button');btn.type='button';btn.className='sel-btn';
+    btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+    const al=sel.getAttribute('aria-label');if(al)btn.setAttribute('aria-label',al);
+    wrap.appendChild(btn);
+    sel.tabIndex=-1;sel.setAttribute('aria-hidden','true');
+    const st={sel,btn,wrap};
+    const label=()=>{const o=sel.options[sel.selectedIndex];btn.innerHTML='<span class="sel-v">'+esc(o?o.textContent:'')+'</span>'+CH;btn.disabled=sel.disabled};
+    label();
+    /* nilai yang diubah lewat kode (sel.value=...) ikut menyegarkan tampilan */
+    for(const k of ['value','selectedIndex']){
+      const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,k);
+      Object.defineProperty(sel,k,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);label()}});
+    }
+    new MutationObserver(()=>{label();if(owner===st)build()}).observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+    sel.addEventListener('change',label);
+    sel.addEventListener('focus',()=>btn.focus());
+    function build(){
+      if(!pop)return;
+      pop.innerHTML='';
+      [...sel.options].forEach((o,i)=>{
+        const li=document.createElement('li');li.className='sel-o';li.setAttribute('role','option');li.dataset.i=i;
+        li.setAttribute('aria-selected',i===sel.selectedIndex);if(o.disabled)li.setAttribute('aria-disabled','true');
+        li.innerHTML='<span>'+esc(o.textContent)+'</span>'+CK;pop.appendChild(li);
+      });
+    }
+    function place(){
+      const r=btn.getBoundingClientRect(),vh=innerHeight,gap=6;
+      pop.style.minWidth=r.width+'px';pop.style.maxWidth=Math.max(r.width,Math.min(360,innerWidth-16))+'px';
+      pop.style.maxHeight='';pop.style.left='0px';pop.style.top='0px';
+      const ph=pop.offsetHeight,pw=pop.offsetWidth;
+      const below=vh-r.bottom-gap-8,above=r.top-gap-8;
+      const up=ph>below&&above>below;
+      const mh=Math.min(ph,Math.max(120,up?above:below));
+      pop.style.maxHeight=mh+'px';pop.classList.toggle('up',up);
+      pop.style.top=(up?r.top-gap-Math.min(ph,mh):r.bottom+gap)+'px';
+      pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pw-8))+'px';
+    }
+    const setAct=i=>{
+      const items=[...pop.children];items.forEach(x=>x.classList.remove('act'));
+      const el=items[i];if(el){el.classList.add('act');el.scrollIntoView({block:'nearest'});pop.dataset.act=i}
+    };
+    const pick=i=>{
+      const o=sel.options[i];if(!o||o.disabled)return;
+      const ch=sel.selectedIndex!==i;sel.selectedIndex=i;close(true);
+      if(ch){sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
+    };
+    const next=(i,d)=>{const n=sel.options.length;for(let k=1;k<=n;k++){const j=(i+d*k+n*k)%n;if(!sel.options[j].disabled)return j}return i};
+    function open(){
+      if(sel.disabled)return;close();
+      pop=document.createElement('ul');pop.className='sel-pop';pop.setAttribute('role','listbox');
+      owner=st;build();document.body.appendChild(pop);btn.setAttribute('aria-expanded','true');
+      place();setAct(sel.selectedIndex);
+      pop.addEventListener('mousedown',e=>e.preventDefault());
+      pop.addEventListener('click',e=>{e.stopPropagation();const li=e.target.closest('.sel-o');if(li)pick(+li.dataset.i)});
+      pop.addEventListener('mousemove',e=>{const li=e.target.closest('.sel-o');if(li&&!li.getAttribute('aria-disabled'))setAct(+li.dataset.i)});
+    }
+    st.close=close;
+    btn.addEventListener('click',e=>{e.stopPropagation();pop&&owner===st?close():open()});
+    btn.addEventListener('keydown',e=>{
+      const k=e.key;
+      if(!pop){if(k==='ArrowDown'||k==='ArrowUp'||k==='Enter'||k===' '){e.preventDefault();open()}return}
+      const a=+(pop.dataset.act??sel.selectedIndex);
+      if(k==='ArrowDown'){e.preventDefault();setAct(next(a,1))}
+      else if(k==='ArrowUp'){e.preventDefault();setAct(next(a,-1))}
+      else if(k==='Home'){e.preventDefault();setAct(next(-1,1))}
+      else if(k==='End'){e.preventDefault();setAct(next(sel.options.length,-1))}
+      else if(k==='Enter'||k===' '){e.preventDefault();pick(a)}
+      else if(k==='Escape'){e.preventDefault();e.stopPropagation();close(true)}
+      else if(k==='Tab')close();
+      else if(k.length===1){const q=k.toLowerCase(),n=sel.options.length;for(let j=1;j<=n;j++){const x=(a+j)%n;if(!sel.options[x].disabled&&sel.options[x].textContent.trim().toLowerCase().startsWith(q)){setAct(x);break}}}
+    });
+  }
+  document.addEventListener('mousedown',e=>{if(pop&&!pop.contains(e.target)&&!(owner&&owner.wrap.contains(e.target)))close()},true);
+  addEventListener('resize',()=>close(),{passive:true});
+  addEventListener('scroll',e=>{if(pop&&!pop.contains(e.target))close()},{passive:true,capture:true});
+  document.querySelectorAll('select').forEach(enhance);
 })();
 </script>
 </body>
