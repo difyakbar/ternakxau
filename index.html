@@ -215,17 +215,17 @@ input:disabled,select:disabled{opacity:.55}
 .rb-head h3{font-size:15px}
 .rb-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
 #dailyCard .rb-col{display:grid;gap:6px;padding:0;border:0;background:none;box-shadow:none;border-radius:12px;text-align:center;min-width:0}
-.rb-plot{height:200px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.rb-plot{height:340px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
 .rb-plot b{font-size:11.5px;font-weight:600;white-space:nowrap}
-.rb-bar{display:block;border-radius:12px;min-height:8px;transition:height .25s,filter .15s}
-.rb-bar.none{min-height:4px;height:4px;background:var(--line)}
+.rb-bar{display:block;width:100%;max-width:36px;margin-inline:auto;border-radius:10px;min-height:8px;transition:height .25s,filter .15s}
+.rb-bar.none{min-height:4px;height:4px;border-radius:2px;background:var(--line)}
 .rb-col:hover .rb-bar{filter:brightness(1.12)}
 .rb-lbl{font-size:12px;color:var(--muted);line-height:1.3}
 .rb-lbl small{display:block;font-size:10.5px}
 .rb-col[aria-current="true"] .rb-lbl{color:var(--fg);font-weight:700}
 .rb-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 .rb-sum b{color:var(--fg);font-weight:600}.rb-sum b.up{color:var(--up)}.rb-sum b.down{color:var(--down)}
-@media (max-width:520px){.rb-bars{gap:5px}.rb-plot{height:170px}.rb-bar,#dailyCard .rb-col{border-radius:8px}.rb-plot b{font-size:10px}}
+@media (max-width:520px){.rb-bars{gap:5px}.rb-plot{height:260px}.rb-bar{max-width:26px}.rb-bar,#dailyCard .rb-col{border-radius:8px}.rb-plot b{font-size:10px}}
 @media (max-width:860px){.two,.hero{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.card{padding:12px}.cal{gap:2px}.cell{padding:3px;height:52px}.cell b{font-size:10px}.cell small{display:none}}
 /* bagian data: font lama agar angka mudah dibaca, sub judul tetap */
@@ -443,6 +443,60 @@ label .sel-btn{font-size:14px}
 .xau-ai-panel{grid-template-rows:auto 1fr;align-content:start}
 @media (max-width:700px){#xauTV{height:350px}}
 @media (max-width:700px){.xau-ind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#xauChart{height:350px}}
+</style>
+<style>
+/* ===== Light = Liquid Glass ala iOS ===== */
+:root[data-theme="light"]{
+  --bg:#eef1f8;--surface:#ffffff;--sunk:rgba(118,118,128,.10);--fg:#1c1c1e;--muted:#5c5c66;--line:rgba(60,60,67,.14);
+  --gold:#0066d6;--gold-fill:#0071e3;--on-gold:#fff;
+  --up:#1e7a38;--up-bg:rgba(52,199,89,.20);--down:#d70015;--down-bg:rgba(255,59,48,.16);
+  --ema50:#b25000;--ema200:#5856d6;--shadow:rgba(31,38,90,.14);--backdrop:rgba(30,35,60,.22);
+  --glass:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.42) 55%,rgba(255,255,255,.55));
+  --glass-edge:rgba(255,255,255,.85);--blur:blur(28px) saturate(180%);
+  --rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.45)}
+/* latar warna lembut supaya efek kaca terlihat */
+:root[data-theme="light"] body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;background:
+  radial-gradient(38vmax 38vmax at 12% 18%,rgba(90,170,255,.55),transparent 70%),
+  radial-gradient(34vmax 34vmax at 88% 14%,rgba(191,120,255,.42),transparent 70%),
+  radial-gradient(40vmax 40vmax at 78% 78%,rgba(255,130,170,.38),transparent 70%),
+  radial-gradient(36vmax 36vmax at 18% 86%,rgba(80,220,200,.40),transparent 70%)}
+/* panel kaca */
+:root[data-theme="light"] :is(.card,.dp,.sel-pop,.menu,.tip,.acct #status){background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),0 10px 34px var(--shadow)}
+:root[data-theme="light"] .card{border-radius:26px}
+:root[data-theme="light"] :is(.dp,.menu){border-radius:20px}
+:root[data-theme="light"] .sel-pop{border-radius:16px}
+:root[data-theme="light"] .sel-o{border-radius:12px}
+:root[data-theme="light"] :is(#formCard,.dp,.sel-pop,.menu){background:rgba(248,249,253,.82)}
+/* header */
+:root[data-theme="light"] .top::before{background:rgba(255,255,255,.55);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+:root[data-theme="light"] .top.stuck::before{border-bottom-color:var(--glass-edge);box-shadow:0 6px 22px var(--shadow)}
+/* isi di dalam panel */
+:root[data-theme="light"] :is(.sc,.kpi,.xau-ind,.xau-ai-panel,.xau-chart-box,.preview,#ecoNext,.cell){border-radius:16px}
+:root[data-theme="light"] :is(.sc,.xau-ind,.xau-ai-panel,.xau-chart-box,#ecoNext){background:rgba(255,255,255,.45);border:1px solid var(--glass-edge);box-shadow:var(--rim),0 2px 10px rgba(31,38,90,.06)}
+:root[data-theme="light"] #dayKpis .kpi{background:none}
+:root[data-theme="light"] .cell.w{background:var(--up-bg)}
+:root[data-theme="light"] .cell.l{background:var(--down-bg)}
+:root[data-theme="light"] .cell.week{background:transparent}
+:root[data-theme="light"] .cell.sel{border-color:var(--gold)}
+/* tombol kapsul dan input */
+:root[data-theme="light"] :is(button:not(.cell,.rb-col,.dp-d,.themeSw button),.sel-btn){border-radius:999px}
+:root[data-theme="light"] :is(button:not(.primary,.cell,.rb-col,.dp-d,.themeSw button,#wipeYes),.sel-btn){background:rgba(255,255,255,.55);border-color:var(--glass-edge);box-shadow:var(--rim),0 1px 5px rgba(31,38,90,.12)}
+:root[data-theme="light"] button[aria-pressed="true"]:not(.themeSw button,.seg button){background:rgba(0,122,255,.16)!important;border-color:rgba(0,122,255,.55)!important}
+:root[data-theme="light"] .seg button[data-d="Buy"][aria-pressed="true"]{background:var(--up-bg);border-color:var(--up)}
+:root[data-theme="light"] .seg button[data-d="Sell"][aria-pressed="true"]{background:var(--down-bg);border-color:var(--down)}
+:root[data-theme="light"] button.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(0,113,227,.35)}
+:root[data-theme="light"] :is(input,textarea){border-radius:14px;background:rgba(255,255,255,.55);border-color:var(--line)}
+:root[data-theme="light"] .themeSw::before{background:#fff}
+:root[data-theme="light"] #daily th{background:rgba(244,246,252,.96)}
+:root[data-theme="light"] .rb-bar:not(.none){box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+/* aksesibilitas & browser tanpa blur: panel dibuat pekat */
+@media (prefers-reduced-transparency:reduce){:root[data-theme="light"] :is(.card,.dp,.sel-pop,.menu,.tip,.acct #status),:root[data-theme="light"] .top::before{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-theme="light"] :is(.card,.dp,.sel-pop,.menu,.tip),:root[data-theme="light"] .top::before{background:rgba(255,255,255,.94)}}
+</style>
+<style>
+/* tombol Analisa AI: tinggi sama, lebar mengikuti teks */
+.xau-ai-bar>.row{display:flex;flex-wrap:wrap;gap:8px}
+.xau-ai-bar>.row>button,.xau-ai-bar .sel-btn{width:auto;height:34px;padding:0 14px;font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
