@@ -208,6 +208,24 @@ td button{padding:2px 8px;font-size:12px}
 #daily{max-height:430px;overflow:auto}#daily th{position:sticky;top:0;background:var(--surface)}
 #daily tr[data-k]{cursor:pointer}#daily tr[data-k]:hover{background:var(--sunk)}
 input:disabled,select:disabled{opacity:.55}
+/* menu report: per hari / minggu / bulan */
+#repTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#repTabs button{padding:5px 6px;font-size:12.5px;white-space:nowrap}
+.rb-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.rb-head h3{font-size:15px}
+.rb-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+#dailyCard .rb-col{display:grid;gap:6px;padding:0;border:0;background:none;box-shadow:none;border-radius:12px;text-align:center;min-width:0}
+.rb-plot{height:200px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.rb-plot b{font-size:11.5px;font-weight:600;white-space:nowrap}
+.rb-bar{display:block;border-radius:12px;min-height:8px;transition:height .25s,filter .15s}
+.rb-bar.none{min-height:4px;height:4px;background:var(--line)}
+.rb-col:hover .rb-bar{filter:brightness(1.12)}
+.rb-lbl{font-size:12px;color:var(--muted);line-height:1.3}
+.rb-lbl small{display:block;font-size:10.5px}
+.rb-col[aria-current="true"] .rb-lbl{color:var(--fg);font-weight:700}
+.rb-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.rb-sum b{color:var(--fg);font-weight:600}.rb-sum b.up{color:var(--up)}.rb-sum b.down{color:var(--down)}
+@media (max-width:520px){.rb-bars{gap:5px}.rb-plot{height:170px}.rb-bar,#dailyCard .rb-col{border-radius:8px}.rb-plot b{font-size:10px}}
 @media (max-width:860px){.two,.hero{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.card{padding:12px}.cal{gap:2px}.cell{padding:3px;height:52px}.cell b{font-size:10px}.cell small{display:none}}
 /* bagian data: font lama agar angka mudah dibaca, sub judul tetap */
@@ -560,8 +578,10 @@ label .sel-btn{font-size:14px}
   </section>
 
   <section class="card data" id="dailyCard">
-    <div class="bar"><div><h2>Report per hari</h2><span class="muted small">Mengikuti filter tanggal. Klik baris untuk melihat hari itu di atas.</span></div><button id="exportDay" hidden>Ekspor report harian</button></div>
+    <div class="bar"><div><h2 id="repTitle">Report per hari</h2><span class="muted small" id="repSub"></span></div><span id="exportWrap"><button id="exportDay" hidden>Ekspor report harian</button></span></div>
+    <div id="repTabs" role="group" aria-label="Jenis report"><button type="button" data-r="day">Per hari</button><button type="button" data-r="week">Per minggu</button><button type="button" data-r="month">Per bulan</button></div>
     <div id="daily"></div>
+    <div id="repChart" hidden></div>
   </section>
     </div>
   </div>
@@ -931,9 +951,56 @@ function dailyRows(){
   });
 }
 function renderDaily(){
+  renderReport();
   const rows=dailyRows().reverse();
   $('daily').innerHTML=rows.length?`<table><tr><th>Tanggal</th><th>Trade</th><th>Win / loss</th><th>Win rate</th><th>Lot</th><th>Gross profit</th><th>Gross loss</th><th>Net P/L</th><th>Kumulatif</th></tr>${rows.map(d=>`<tr data-k="${d.date}" tabindex="0"><td>${fmtD(d.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</td><td>${d.n}</td><td>${d.wins} / ${d.losses}</td><td>${Math.round(d.wr)}%</td><td>${nf.format(d.lot)}</td><td class="${cls(d.gp)}">${money(d.gp)}</td><td class="${cls(-d.gl)}">${money(-d.gl)}</td><td class="${cls(d.net)}"><b>${money(d.net)}</b></td><td class="${cls(d.cum)}">${money(d.cum)}</td></tr>`).join('')}</table>`:'<p class="muted">Tidak ada transaksi pada rentang tanggal ini.</p>';
 }
+/* ---------- report per minggu & per bulan (grafik batang) ---------- */
+let rep=['week','month'].includes(store.get('xau-report'))?store.get('xau-report'):'day',weekOff=0,monthOff=0;
+function renderReport(){
+  document.querySelectorAll('#repTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rep));
+  $('repTitle').textContent='Report per '+{day:'hari',week:'minggu',month:'bulan'}[rep];
+  $('repSub').textContent={day:'Mengikuti filter tanggal. Klik baris untuk melihat hari itu di atas.',week:'Profit harian dalam satu minggu. Klik batang untuk melihat hari itu.',month:'Aktivitas 6 bulan. Klik batang untuk membuka bulan itu di kalender.'}[rep];
+  $('daily').hidden=rep!=='day';$('exportWrap').hidden=rep!=='day';$('repChart').hidden=rep==='day';
+  if(rep!=='day')renderBars();
+}
+function renderBars(){
+  const week=rep==='week',now=new Date(),y=now.getFullYear(),mo=now.getMonth();
+  let items,title,list;
+  if(week){
+    const start=new Date(y,mo,now.getDate()-(now.getDay()+6)%7+weekOff*7);
+    items=Array.from({length:7},(_,i)=>{
+      const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=iso(d);
+      return {k,list:trades.filter(t=>t.date===k),label:['Sen','Sel','Rab','Kam','Jum','Sab','Min'][i],sub:d.getDate(),name:fmtD(k,{weekday:'long',day:'numeric',month:'long'}),cur:k===today()};
+    });
+    /* Sabtu dan Minggu hanya tampil kalau ada transaksi */
+    items=items.filter((x,i)=>i<5||x.list.length);
+    title=fmtD(iso(start),{day:'numeric',month:'short'})+' – '+fmtD(iso(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6)));
+  }else{
+    items=Array.from({length:6},(_,i)=>{
+      const d=new Date(y,mo-5+i+monthOff*6,1),k=iso(d).slice(0,7);
+      return {k,list:trades.filter(t=>t.date.startsWith(k)),label:d.toLocaleDateString('id-ID',{month:'short'}),sub:d.getFullYear(),name:d.toLocaleDateString('id-ID',{month:'long',year:'numeric'}),cur:i===5&&!monthOff};
+    });
+    const f=x=>parseD(x.k+'-01').toLocaleDateString('id-ID',{month:'short',year:'numeric'});
+    title=f(items[0])+' – '+f(items[5]);
+  }
+  list=items.flatMap(x=>x.list);
+  const s=calc(list),stats=items.map(x=>calc(x.list)),max=Math.max(1,...stats.map(c=>Math.abs(c.net))),off=week?weekOff:monthOff,unit=week?'Minggu':'6 bulan';
+  const bars=items.map((x,i)=>{
+    const c=stats[i],shade=Math.round(35+65*i/Math.max(1,items.length-1));
+    const tip=x.name+': '+(c.n?money(c.net)+', '+c.n+' transaksi, win rate '+Math.round(c.wr)+'%':'tidak ada transaksi');
+    const bar=c.n?`<b class="${cls(c.net)}">${short(c.net)}</b><i class="rb-bar" style="height:${(Math.abs(c.net)/max*88).toFixed(1)}%;background:color-mix(in srgb,var(${c.net<0?'--down':'--up'}) ${shade}%,var(--surface))"></i>`:'<i class="rb-bar none"></i>';
+    return `<button type="button" class="rb-col" data-b="${x.k}" aria-current="${x.cur}" title="${tip}" aria-label="${tip}"><span class="rb-plot">${bar}</span><span class="rb-lbl">${x.label}<small>${x.sub}</small></span></button>`;
+  }).join('');
+  $('repChart').innerHTML=`<div class="rb-head"><button type="button" data-n="-1" aria-label="${unit} sebelumnya">‹</button><h3>${title}</h3><button type="button" data-n="1" aria-label="${unit} berikutnya" ${off>=0?'disabled':''}>›</button></div><div class="rb-bars">${bars}</div><p class="rb-sum"><span>Net P/L <b class="${cls(s.net)}">${money(s.net)}</b></span><span>Transaksi <b>${s.n}</b></span><span>Win rate <b>${s.wr==null?'–':Math.round(s.wr)+'%'}</b></span><span>Total lot <b>${nf.format(s.lot)}</b></span></p>`;
+}
+$('repTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;rep=b.dataset.r;store.set('xau-report',rep);renderReport()};
+$('repChart').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.n){if(rep==='week')weekOff+=+b.dataset.n;else monthOff+=+b.dataset.n;renderBars();return}
+  if(rep==='week'){openDay(b.dataset.b);return}
+  month=parseD(b.dataset.b+'-01');renderCal();$('monthTitle').scrollIntoView({behavior:'smooth',block:'center'});
+};
 function openDay(k){sel=k;month=new Date(parseD(k).getFullYear(),parseD(k).getMonth(),1);if(!editId)$('date').value=k;renderDay();renderCal();$('dayTitle').scrollIntoView({behavior:'smooth',block:'center'})}
 $('daily').onclick=e=>{const r=e.target.closest('[data-k]');if(r)openDay(r.dataset.k)};
 $('daily').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.k)openDay(e.target.dataset.k)};
