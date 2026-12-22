@@ -409,7 +409,6 @@ label .sel-btn{font-size:14px}
   :where(*){scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
 }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 /* ===== Card Analisa & Chart XAUUSD (Mengikuti Tema Dark / Light / Funky) ===== */
 .xau-card{display:grid;gap:14px}
@@ -497,6 +496,13 @@ label .sel-btn{font-size:14px}
 /* tombol Analisa AI: tinggi sama, lebar mengikuti teks */
 .xau-ai-bar>.row{display:flex;flex-wrap:wrap;gap:8px}
 .xau-ai-bar>.row>button,.xau-ai-bar .sel-btn{width:auto;height:34px;padding:0 14px;font-size:13px;white-space:nowrap}
+</style>
+<style>
+/* HP: blur hanya untuk header dan popup, kartu cukup tembus pandang tanpa blur */
+@media (max-width:700px){
+  :root[data-theme="light"]{--blur:blur(12px) saturate(150%)}
+  :root[data-theme="light"] :is(.card:not(#formCard),.tip,.acct #status){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.72)}
+}
 </style>
 </head>
 <body>
@@ -1514,10 +1520,20 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 (()=>{
   const $=id=>document.getElementById(id);
   const box=$('xauChart');
-  if(!box||!window.LightweightCharts)return;
+  if(!box)return;
 
   const cssVar=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const chart=LightweightCharts.createChart(box,{
+  /* library chart baru diunduh saat chart dibuka */
+  const LIB='https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js';
+  let chart=null,series=null,ema50LineSeries=null,ema200LineSeries=null,libWait=null,lastData=null;
+  const loadLib=()=>libWait||(libWait=new Promise((ok,fail)=>{
+    if(window.LightweightCharts)return ok();
+    const el=document.createElement('script');el.src=LIB;el.onload=ok;
+    el.onerror=()=>{el.remove();libWait=null;fail()};
+    document.head.appendChild(el);
+  }));
+  function buildChart(){
+  chart=LightweightCharts.createChart(box,{
     width:Math.max(300,(box.parentElement?.parentElement?.clientWidth||600)-24),
     height:window.innerWidth<=700?350:480,
     layout:{background:{type:'solid',color:'transparent'},textColor:cssVar('--muted')||'#8d8999',fontFamily:"'IBM Plex Sans',system-ui,sans-serif"},
@@ -1527,7 +1543,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     timeScale:{borderColor:cssVar('--line')||'#272533',timeVisible:true,secondsVisible:false}
   });
 
-  const series=chart.addCandlestickSeries({
+  series=chart.addCandlestickSeries({
     upColor:cssVar('--up')||'#43d6a0',
     downColor:cssVar('--down')||'#ff3d77',
     borderUpColor:cssVar('--up')||'#43d6a0',
@@ -1536,7 +1552,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     wickDownColor:cssVar('--down')||'#ff3d77'
   });
 
-  const ema50LineSeries=chart.addLineSeries({
+  ema50LineSeries=chart.addLineSeries({
     color:cssVar('--ema50')||'#eab308',
     lineWidth:1.75,
     priceLineVisible:false,
@@ -1544,17 +1560,36 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     crosshairMarkerVisible:false
   });
 
-  const ema200LineSeries=chart.addLineSeries({
+  ema200LineSeries=chart.addLineSeries({
     color:cssVar('--ema200')||'#818cf8',
     lineWidth:2.25,
     priceLineVisible:false,
     lastValueVisible:false,
     crosshairMarkerVisible:false
   });
+  }
+  function drawData(){
+    if(!chart||!lastData)return;
+    const j=lastData;
+    series.setData(j.candles);
+    if(Array.isArray(j.ema50Line))ema50LineSeries.setData(j.ema50Line);
+    if(Array.isArray(j.ema200Line))ema200LineSeries.setData(j.ema200Line);
+    chart.timeScale().setVisibleLogicalRange({from:Math.max(0,j.candles.length-90),to:j.candles.length+4});
+  }
+  async function showCustom(){
+    const note=$('xauBarCount'),before=note.textContent;
+    if(!chart){
+      note.textContent='Memuat chart…';
+      try{await loadLib()}catch(e){note.textContent='Chart gagal dimuat, buka lagi untuk mencoba';return}
+      if(!chart){buildChart();drawData()}
+      note.textContent=totalBars?totalBars.toLocaleString('id-ID')+' Candle H1 (~3 Bln)':'Candlestick H1';
+    }
+    resizeChart();requestAnimationFrame(resizeChart);
+  }
 
   let totalBars=0,src=(()=>{try{return localStorage.getItem('xau-chart-src')==='tv'?'tv':'custom'}catch(e){return 'custom'}})();
   const resizeChart=()=>{
-    if(src==='tv'||$('xauChartWrap').hidden)return;
+    if(!chart||src==='tv'||$('xauChartWrap').hidden)return;
     const w=box.clientWidth||box.parentElement.clientWidth;
     const h=window.innerWidth<=700?350:480;
     if(w>0){
@@ -1565,6 +1600,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
   };
 
   function syncChartTheme(){
+    if(!chart)return;
     const up=cssVar('--up'),down=cssVar('--down'),line=cssVar('--line'),muted=cssVar('--muted');
     const ema50=cssVar('--ema50'),ema200=cssVar('--ema200');
     chart.applyOptions({
@@ -1589,7 +1625,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     btn.textContent=willShow?'▲ Sembunyikan Chart':'▼ Tampilkan Chart H1';
     if(willShow){
       if(src==='tv'){if(!tvBox.firstChild)tvMount()}
-      else{resizeChart();requestAnimationFrame(resizeChart)}
+      else showCustom();
     }
   };
 
@@ -1629,7 +1665,7 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
     if(save){try{localStorage.setItem('xau-chart-src',v)}catch(e){}}
     if(!$('xauChartWrap').hidden){
       if(v==='tv')tvMount();
-      else{tvBox.innerHTML='';resizeChart();requestAnimationFrame(resizeChart)}
+      else{tvBox.innerHTML='';showCustom()}
     }
   }
   $('xauSrcCustom').onclick=()=>setSrc('custom',true);
@@ -1669,12 +1705,10 @@ applyPreset('month');resetForm();renderDay();renderCal();renderStats();renderDai
 
       if(Array.isArray(j.candles)&&j.candles.length){
         totalBars=j.candles.length;
-        series.setData(j.candles);
-        if(Array.isArray(j.ema50Line))ema50LineSeries.setData(j.ema50Line);
-        if(Array.isArray(j.ema200Line))ema200LineSeries.setData(j.ema200Line);
+        lastData=j;
         if($('xauBarCount'))$('xauBarCount').textContent=totalBars.toLocaleString('id-ID')+' Candle H1 (~3 Bln)';
         activeCandle={...j.candles[j.candles.length-1]};
-        chart.timeScale().setVisibleLogicalRange({from:Math.max(0,j.candles.length-90),to:j.candles.length+4});
+        drawData();
         paintPrice(activeCandle.close);
         startPulse();
       }else{
