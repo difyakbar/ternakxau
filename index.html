@@ -48,7 +48,7 @@
 :root[data-theme="funky"] button.primary:hover{background:var(--fg);border-color:var(--fg);box-shadow:2px 2px 0 var(--gold)}
 :root[data-theme="funky"] .cell:hover,:root[data-theme="funky"] .themeSw button:hover,:root[data-theme="funky"] .dp button:hover{box-shadow:none}
 :root[data-theme="funky"] .cell{border-radius:10px}
-:root[data-theme="funky"] .imp3{background:#B3261E}:root[data-theme="funky"] .imp2{background:#E0A100}:root[data-theme="funky"] .imp1{background:#D9A58A}
+:root[data-theme="funky"] .imp3{background:#B3261E}:root[data-theme="funky"] .imp2{background:#E0A100}:root[data-theme="funky"] .imp1{background:#9C9A9E}
 :root[data-theme="funky"] .cell.today .n{color:var(--gold)}
 body{transition:background-color .25s,color .25s}
 .card,.sc,.cell,.kpi,input,select,textarea,button{transition:background-color .25s,border-color .25s,color .25s}
@@ -270,7 +270,7 @@ const SUPABASE_KEY = 'sb_publishable_U6ECrwh5GP7vh7yqosyYQQ_vsBVTH3T';
 #ecoList{display:grid;max-height:460px;overflow:auto;font-family:'IBM Plex Sans',system-ui,sans-serif}
 .ev{display:grid;grid-template-columns:52px 46px 14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
 .ev.past{opacity:.5}.ev time{font-weight:600}.ev .cur{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:5px;text-align:center;padding:1px 0}
-.imp3,.imp2,.imp1,.imp0{width:10px;height:10px;border-radius:50%;background:var(--muted)}.imp3{background:var(--down)}.imp2{background:#f5a524}.imp1{background:#e7d66b}
+.imp3,.imp2,.imp1,.imp0{width:10px;height:10px;border-radius:50%;background:var(--muted)}.imp3{background:var(--down)}.imp2{background:#f5a524}.imp1{background:#9aa0ad}
 .ev .t{overflow-wrap:anywhere}.ev .nums{display:flex;gap:16px;text-align:right;font-size:13px;font-weight:500}.ev .nums span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase}.ev .nums div{min-width:56px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;margin-right:5px;width:8px;height:8px}
 .col{display:contents}
@@ -309,16 +309,20 @@ html{-webkit-text-size-adjust:100%;text-rendering:optimizeSpeed}
 .pname b{font-size:12px!important}
 .pname small{font-size:9.5px!important}
 .menu{top:calc(100% + 6px)!important}
-/* status ringkas: satu baris, tidak kapital, tidak rapat */
-.acct #status{text-transform:none;letter-spacing:.01em;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;line-height:1.4}
+/* status: balon chat mengambang di bawah header (HP & PC) */
+.acct #status{position:absolute;top:calc(100% + 9px);right:0;z-index:5;box-sizing:border-box;width:max-content;max-width:min(260px,100%);text-transform:none;letter-spacing:.01em;font-size:12px;font-weight:500;line-height:1.4;white-space:normal;overflow-wrap:anywhere;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px 4px 14px 14px;padding:7px 12px;box-shadow:0 6px 18px var(--shadow);animation:bubbleIn .2s ease-out}
+.acct #status::before{content:"";position:absolute;bottom:100%;right:12px;width:9px;height:9px;margin-bottom:-5px;background:inherit;border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
 .acct #status:empty{display:none}
+:root[data-theme="funky"] .acct #status,:root[data-theme="funky"] .acct #status::before{border-color:var(--fg)}
+:root[data-theme="funky"] .acct #status{border-width:2px}
+:root[data-theme="funky"] .acct #status::before{border-width:2px 0 0 2px;margin-bottom:-6px}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.acct #status{animation:none}}
 /* TernakXAU: tinggi sama dengan toggle kanan */
 .brand{font-size:15px!important;line-height:var(--hh);height:var(--hh);display:inline-flex;align-items:center;white-space:nowrap}
 @media (max-width:600px){
   .top{gap:10px!important}
   .acct{gap:10px!important;margin-left:auto}
-  /* status: tidak lagi memenuhi baris header, tampil sebagai pil kecil di bawahnya */
-  .acct #status{position:absolute;top:calc(100% + 4px);right:0;max-width:calc(100vw - 24px);background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:2px 10px;box-shadow:0 4px 12px var(--shadow)}
   .profile{margin-left:0!important}
   .profile summary>svg:last-child{display:none}
   .pname{display:none}
