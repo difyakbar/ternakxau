@@ -414,6 +414,11 @@ label .sel-btn{font-size:14px}
 .xau-src-btn{padding:3px 10px;font-size:11.5px}
 .xau-src-btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);font-weight:600}
 #xauAiProvider{padding:5px 8px;font-size:12px}
+/* Saat kalender ekonomi memanjang, hanya panel Analisa AI yang ikut meninggi; judul, chart, dan indikator tetap rapat di atas */
+.xau-card{grid-template-rows:auto auto auto 1fr;align-content:start}
+.xau-top{align-items:flex-start}
+.xau-price{line-height:1.15}
+.xau-ai-panel{grid-template-rows:auto 1fr;align-content:start}
 @media (max-width:700px){#xauTV{height:350px}}
 @media (max-width:700px){.xau-ind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#xauChart{height:350px}}
 </style>
